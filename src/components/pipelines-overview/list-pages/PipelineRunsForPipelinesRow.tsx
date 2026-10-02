@@ -7,7 +7,7 @@ import {
 import type { ReactNode } from 'react';
 import { GetDataViewRows } from '@openshift-console/dynamic-plugin-sdk-internal/lib/api/internal-types';
 import { formatTime, formatTimeLastRunTime } from '../dateTime';
-import { SummaryProps, getReferenceForModel } from '../utils';
+import { SummaryProps, getReferenceForModel, getSuccessRate } from '../utils';
 import { PipelineModel, PipelineModelV1Beta1 } from '../../../models';
 
 type RowCell = { cell: ReactNode; props?: Record<string, unknown> };
@@ -78,7 +78,7 @@ export const getPipelineRunsForPipelinesDataViewRows: GetDataViewRows<
         cell: formatTime(obj.avg_duration),
       },
       [tableColumnInfo[5].id]: {
-        cell: `${Math.round((100 * obj.succeeded) / obj.total)}%`,
+        cell: `${getSuccessRate(obj)}%`,
       },
       [tableColumnInfo[6].id]: {
         cell: !rowData?.hideLastRunTime

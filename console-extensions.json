@@ -1039,6 +1039,19 @@
     "type": "console.page/resource/details",
     "properties": {
       "model": {
+        "group": "kueue.x-k8s.io",
+        "version": "v1beta2",
+        "kind": "ClusterQueue"
+      },
+      "component": {
+        "$codeRef": "clusterQueueDetails.ClusterQueueDetailsPage"
+      }
+    }
+  },
+  {
+    "type": "console.page/resource/details",
+    "properties": {
+      "model": {
         "group": "tekton.dev",
         "version": "v1beta1",
         "kind": "TaskRun"

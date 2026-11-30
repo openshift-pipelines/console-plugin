@@ -143,6 +143,13 @@ describe('useGetClusterQueue', () => {
     expect(useK8sWatchResourceMock).toHaveBeenCalledWith(null);
     expect(getGroupVersionKindForModelMock).not.toHaveBeenCalled();
   });
+
+  it('should skip the watch when disabled', () => {
+    testHook(() => useGetClusterQueue('cluster-queue', false));
+
+    expect(useK8sWatchResourceMock).toHaveBeenCalledWith(null);
+    expect(getGroupVersionKindForModelMock).not.toHaveBeenCalled();
+  });
 });
 
 describe('useClusterQueues', () => {

@@ -121,9 +121,10 @@ export const useClusterQueues = (): [ClusterQueueKind[], boolean, unknown] => {
 
 export const useGetClusterQueue = (
   clusterQueueName: string,
+  enabled = true,
 ): [ClusterQueueKind, boolean, unknown] => {
   return useK8sWatchResource<ClusterQueueKind>(
-    clusterQueueName
+    enabled && clusterQueueName
       ? {
           groupVersionKind: getGroupVersionKindForModel(ClusterQueueModel),
           name: clusterQueueName,

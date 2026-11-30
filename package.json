@@ -155,6 +155,7 @@
       "pipelineApprovalContext": "./components/approval-tasks/approval-notification",
       "pipelineBuilder": "./components/pipeline-builder",
       "clusterQueueBuilder": "./components/clusterqueues",
+      "clusterQueueDetails": "./components/clusterqueue-details",
       "catalog": "./components/catalog",
       "taskDetails": "./components/tasks",
       "pacComponent": "./components/pac/",

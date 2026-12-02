@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { ClusterQueueModel } from '../../models';
 import { ErrorPage404 } from '../common/error';
+import { getClusterQueueStatus } from '../clusterqueues/clusterQueueUtils';
 import DetailsPage from '../details-page/DetailsPage';
 import { useMultiClusterProxyService } from '../hooks/useMultiClusterProxyService';
 import { useGetClusterQueue } from '../hooks/useMultiKueueResources';
@@ -21,8 +22,8 @@ import { getReferenceForModel } from '../pipelines-overview/utils';
 import Status from '../status/Status';
 import { LoadingBox } from '../status/status-box';
 import { navFactory } from '../utils/horizontal-nav';
-import { getClusterQueueStatus } from '../clusterqueues/clusterQueueUtils';
 import ClusterQueueDetails from './ClusterQueueDetails';
+import ClusterQueueYAMLTab from './ClusterQueueYAMLTab';
 
 const ClusterQueueDetailsPage: FC = () => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
@@ -84,7 +85,10 @@ const ClusterQueueDetailsPage: FC = () => {
         </BreadcrumbItem>,
         { name: t('ClusterQueue details'), path: '' },
       ]}
-      pages={[navFactory.details(ClusterQueueDetails)]}
+      pages={[
+        navFactory.details(ClusterQueueDetails),
+        navFactory.editYaml(ClusterQueueYAMLTab),
+      ]}
       customActionMenu={customActionMenu}
     />
   );

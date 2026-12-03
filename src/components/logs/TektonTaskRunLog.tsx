@@ -1,39 +1,37 @@
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { LogViewer } from '@patternfly/react-log-viewer';
 import { HttpError } from '@openshift-console/dynamic-plugin-sdk/lib/utils/error/http-error';
 import { TaskRunKind } from '../../types';
 import { TektonResourceLabel } from '../../consts';
 import { LoadingInline } from '../Loading';
-import { useTRTaskRunLog } from '../hooks/useTektonResult';
-import { Banner } from '@patternfly/react-core';
+import { Alert, Banner, Flex, FlexItem } from '@patternfly/react-core';
 import { processCarriageReturns } from './logs-utils';
 import './TektonTaskRunLog.scss';
 
 type TektonTaskRunLogProps = {
   taskRun?: TaskRunKind;
   setCurrentLogsGetter: (getter: () => string) => void;
+  trResults: string | null;
+  trLoaded: boolean;
+  trError: unknown;
 };
 
 export const TektonTaskRunLog: React.FC<TektonTaskRunLogProps> = ({
   taskRun,
   setCurrentLogsGetter,
+  trResults,
+  trLoaded,
+  trError,
 }) => {
+  const { t } = useTranslation('plugin__pipelines-console-plugin');
+
   const taskName =
     taskRun?.metadata?.labels?.[TektonResourceLabel.pipelineTask] || '-';
-  const [trResults, trLoaded, trError] = useTRTaskRunLog(
-    taskRun.metadata.namespace,
-    taskRun.metadata.name,
-    taskRun.metadata?.annotations?.['results.tekton.dev/record'],
-  );
 
   React.useEffect(() => {
     setCurrentLogsGetter(() => formattedResults);
   }, [setCurrentLogsGetter, trResults]);
-
-  const errorMessage =
-    (trError as HttpError)?.code === 404 || (trError as HttpError)?.code === 500
-      ? `Unable to access log for ${taskName} task`
-      : null;
 
   // Format trResults to include taskName
   const formattedResults = React.useMemo(() => {
@@ -44,37 +42,57 @@ export const TektonTaskRunLog: React.FC<TektonTaskRunLogProps> = ({
   }, [trResults, taskName]);
   const lastRowIndex = trResults ? formattedResults.split('\n').length : 0;
 
+  const errorMessage =
+    (trError as HttpError)?.code === 404 || (trError as HttpError)?.code === 500
+      ? t('Unable to access log for {{taskName}} task', { taskName })
+      : t('An error occurred while retrieving the requested logs.');
+
   return (
-    <>
-      <div
-        data-test-id="tr-logs-task-container"
-        className="odc-tekton-taskrun-log pf-v5-u-h-100 pf-v5-u-w-100"
-      >
-        <LogViewer
-          useAnsiClasses={true}
-          header={
-            <Banner className="pf-v5-l-flex pf-v5-l-gap-md">
-              <span
-                data-test-id="logs-taskName"
-                className="pf-v5-u-font-size-md"
-              >
-                {taskName}
-              </span>
-              {!trLoaded && !errorMessage ? (
-                <span data-test-id="loading-indicator">
-                  <LoadingInline />
+    <Flex
+      className="pf-v5-u-h-100 pf-v5-u-w-100"
+      direction={{ default: 'column' }}
+    >
+      {!!trError && (
+        <FlexItem>
+          <Alert
+            variant="danger"
+            isInline
+            className="pf-v5-u-my-md"
+            title={errorMessage}
+          />
+        </FlexItem>
+      )}
+      <FlexItem flex={{ default: 'flex_4' }} className="pf-v5-u-min-height">
+        <div
+          data-test-id="tr-logs-task-container"
+          className="odc-tekton-taskrun-log pf-v5-u-h-100 pf-v5-u-w-100"
+        >
+          <LogViewer
+            useAnsiClasses={true}
+            header={
+              <Banner className="pf-v5-l-flex pf-v5-l-gap-md">
+                <span
+                  data-test-id="logs-taskName"
+                  className="pf-v5-u-font-size-md"
+                >
+                  {taskName}
                 </span>
-              ) : null}
-            </Banner>
-          }
-          hasLineNumbers={false}
-          isTextWrapped={false}
-          data={errorMessage ?? (!trLoaded ? '' : formattedResults)}
-          height="100%"
-          scrollToRow={lastRowIndex}
-          theme="dark"
-        />
-      </div>
-    </>
+                {!trLoaded && !trError ? (
+                  <span data-test-id="loading-indicator">
+                    <LoadingInline />
+                  </span>
+                ) : null}
+              </Banner>
+            }
+            hasLineNumbers={false}
+            isTextWrapped={false}
+            data={trError ? errorMessage : !trLoaded ? '' : formattedResults}
+            height="100%"
+            scrollToRow={lastRowIndex}
+            theme="dark"
+          />
+        </div>
+      </FlexItem>
+    </Flex>
   );
 };

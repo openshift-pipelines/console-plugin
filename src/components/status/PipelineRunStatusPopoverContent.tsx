@@ -28,9 +28,10 @@ const PipelineRunStatusPopoverContent: React.FC<StatusPopoverContentProps> = ({
   const [PLRTaskRuns, taskRunsLoaded] = useTaskRuns(
     pipelineRun.metadata.namespace,
     pipelineRun.metadata.name,
-    { 
+    {
+      pipelineRunUid: pipelineRun.metadata.uid,
       pipelineRunFinished,
-      pipelineRunManagedBy: pipelineRun?.spec?.managedBy
+      pipelineRunManagedBy: pipelineRun?.spec?.managedBy,
     },
   );
   if (!taskRunsLoaded) {

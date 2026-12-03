@@ -4,7 +4,12 @@ import { TOptions } from 'i18next';
 import _ from 'lodash';
 import React from 'react';
 import { getI18n } from 'react-i18next';
-import { RESOURCE_LOADED_FROM_RESULTS_ANNOTATION } from '../../consts';
+import {
+  RESOURCE_LOADED_FROM_RESULTS_ANNOTATION,
+  TEKTON_RESULTS_LOG_ANNOTATION,
+  TEKTON_RESULTS_RECORD_ANNOTATION,
+  TEKTON_RESULTS_RESULT_ANNOTATION,
+} from '../../consts';
 import { Options, resourceURL } from './k8s-utils';
 
 export const t = (value: string, options?: TOptions) =>
@@ -36,9 +41,9 @@ export const watchURL = (kind: K8sKind, options: Options): string => {
 };
 
 export const tektonResultsFlag = (obj) =>
-  obj?.metadata?.annotations?.['results.tekton.dev/log'] ||
-  obj?.metadata?.annotations?.['results.tekton.dev/record'] ||
-  obj?.metadata?.annotations?.['results.tekton.dev/result'];
+  obj?.metadata?.annotations?.[TEKTON_RESULTS_LOG_ANNOTATION] ||
+  obj?.metadata?.annotations?.[TEKTON_RESULTS_RECORD_ANNOTATION] ||
+  obj?.metadata?.annotations?.[TEKTON_RESULTS_RESULT_ANNOTATION];
 
 export const isResourceLoadedFromTR = (obj) =>
   obj?.metadata?.annotations?.[RESOURCE_LOADED_FROM_RESULTS_ANNOTATION];

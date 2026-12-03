@@ -83,6 +83,10 @@ export const HUB_INTEGRATION_KEY = 'enable-devconsole-integration';
 export const RESOURCE_LOADED_FROM_RESULTS_ANNOTATION =
   'resource.loaded.from.tektonResults';
 
+export const TEKTON_RESULTS_LOG_ANNOTATION = 'results.tekton.dev/log';
+export const TEKTON_RESULTS_RECORD_ANNOTATION = 'results.tekton.dev/record';
+export const TEKTON_RESULTS_RESULT_ANNOTATION = 'results.tekton.dev/result';
+
 export const LOG_SOURCE_RESTARTING = 'restarting';
 export const LOG_SOURCE_RUNNING = 'running';
 export const LOG_SOURCE_TERMINATED = 'terminated';

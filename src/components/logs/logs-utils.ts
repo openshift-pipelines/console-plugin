@@ -2,9 +2,12 @@ import {
   consoleFetchText,
   k8sGet,
 } from '@openshift-console/dynamic-plugin-sdk';
-import { LaunchOverlay } from '@openshift-console/dynamic-plugin-sdk/lib/app/modal-support/OverlayProvider';
 import { saveAs } from 'file-saver';
-import { LOG_SOURCE_TERMINATED, LOG_SOURCE_WAITING } from '../../consts';
+import {
+  LOG_SOURCE_TERMINATED,
+  LOG_SOURCE_WAITING,
+  TEKTON_RESULTS_RECORD_ANNOTATION,
+} from '../../consts';
 import { PodModel } from '../../models';
 import {
   ContainerSpec,
@@ -12,8 +15,6 @@ import {
   PodKind,
   TaskRunKind,
 } from '../../types';
-import { ModalErrorContent } from '../modals/error-modal';
-import { t } from '../utils/common-utils';
 import { resourceURL } from '../utils/k8s-utils';
 import {
   fetchMultiClusterLogs,
@@ -64,19 +65,21 @@ export const getRenderContainers = (
 const getOrderedStepsFromPod = (
   name: string,
   ns: string,
-  launchOverlay: LaunchOverlay,
 ): Promise<ContainerStatus[]> => {
   return k8sGet({ model: PodModel, name, ns })
     .then((pod: PodKind) => {
       return getSortedContainerStatus(
-        pod.spec.containers ?? [],
+        pod.spec?.containers ?? [],
         pod.status?.containerStatuses ?? [],
       );
     })
     .catch((err) => {
-      launchOverlay(ModalErrorContent, {
-        error: err.message || t('Error downloading logs.'),
-      });
+      // Pod may be gone from etcd; caller falls back to Tekton Results.
+      // eslint-disable-next-line no-console
+      console.warn(
+        `Pipelines Error : Failed to fetch pod ${ns}/${name} for step order:`,
+        err,
+      );
       return [];
     });
 };
@@ -99,27 +102,24 @@ export const getDownloadAllLogsCallback = (
   taskRuns: TaskRunKind[],
   namespace: string,
   pipelineRunName: string,
-  launchOverlay: LaunchOverlay,
 ): (() => Promise<Error | null>) => {
   const getWatchUrls = async (): Promise<StepsWatchUrl> => {
     const stepsList: ContainerStatus[][] = await Promise.all(
       sortedTaskRunNames.map((currTask) => {
         const { status } =
-          taskRuns.find((t) => t.metadata.name === currTask) ?? {};
-        return getOrderedStepsFromPod(
-          status?.podName,
-          namespace,
-          launchOverlay,
-        );
+          taskRuns.find((t) => t?.metadata?.name === currTask) ?? {};
+        return getOrderedStepsFromPod(status?.podName, namespace);
       }),
     );
     return sortedTaskRunNames.reduce((acc, currTask, i) => {
-      const taskRun = taskRuns.find((t) => t.metadata.name === currTask);
+      const taskRun = taskRuns.find((t) => t?.metadata?.name === currTask);
+      if (!taskRun) {
+        return acc;
+      }
       const pipelineTaskName =
-        taskRun?.spec.taskRef?.name ?? taskRun?.metadata.name;
-      const { status } = taskRun;
-      const podName = status?.podName;
-      const steps = stepsList[i];
+        taskRun.spec?.taskRef?.name ?? taskRun.metadata?.name;
+      const podName = taskRun.status?.podName;
+      const steps = stepsList[i] ?? [];
       const allStepUrls = steps.reduce((stepUrls, currentStep) => {
         const { name } = currentStep;
         const currentStatus = containerToLogSourceStatus(currentStep);
@@ -146,7 +146,7 @@ export const getDownloadAllLogsCallback = (
         name: pipelineTaskName,
         steps: { ...allStepUrls },
         taskRunPath:
-          taskRun.metadata?.annotations?.['results.tekton.dev/record'],
+          taskRun.metadata?.annotations?.[TEKTON_RESULTS_RECORD_ANNOTATION],
       };
       return acc;
     }, {});
@@ -157,6 +157,9 @@ export const getDownloadAllLogsCallback = (
     let allLogs = '';
     for (const currTask of sortedTaskRunNames) {
       const task = tasks[currTask];
+      if (!task) {
+        continue;
+      }
       const steps = Object.keys(task.steps);
       allLogs += `${task.name}\n\n`;
       if (steps.length > 0) {
@@ -247,7 +250,7 @@ export const getDownloadAllLogsCallbackMultiCluster = (
       // Fallback to Tekton Results if pod/containers are missing
       if (containers.length === 0) {
         const taskRunPath =
-          taskRun.metadata?.annotations?.['results.tekton.dev/record'];
+          taskRun.metadata?.annotations?.[TEKTON_RESULTS_RECORD_ANNOTATION];
 
         if (taskRunPath) {
           try {
@@ -292,7 +295,7 @@ export const getDownloadAllLogsCallbackMultiCluster = (
                 ]);
         } catch (err) {
           const taskRunPath =
-            taskRun.metadata?.annotations?.['results.tekton.dev/record'];
+            taskRun.metadata?.annotations?.[TEKTON_RESULTS_RECORD_ANNOTATION];
 
           if (taskRunPath) {
             try {

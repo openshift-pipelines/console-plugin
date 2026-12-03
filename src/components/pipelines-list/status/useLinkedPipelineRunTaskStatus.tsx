@@ -34,7 +34,7 @@ export const useLinkedPipelineRunTaskStatus = (
     pipelineRun.metadata.namespace,
     pipelineRun.metadata.name,
     undefined,
-    undefined,
+    pipelineRun.metadata.uid,
     { skipFetch },
   );
 

@@ -37,7 +37,7 @@ const PipelineRunItem: FC<PipelineRunItemProps> = ({ pipelineRun }) => {
     pipelineRun?.metadata?.namespace,
     pipelineRun?.metadata?.name,
     undefined,
-    undefined,
+    pipelineRun?.metadata?.uid,
     {
       pipelineRunFinished,
       pipelineRunManagedBy: pipelineRun?.spec?.managedBy,

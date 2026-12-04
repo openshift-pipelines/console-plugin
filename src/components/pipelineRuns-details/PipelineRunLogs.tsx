@@ -9,7 +9,6 @@ import {
   ResourceIcon,
   WatchK8sResource,
   getGroupVersionKindForModel,
-  useOverlay,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { PipelineRunModel, TaskRunModel } from '../../models';
 import {
@@ -89,7 +88,6 @@ const PipelineRunLogs: FC<PipelineRunLogsProps> = ({
   const [activeItem, setActiveItem] = useState<string>(null);
   const [navUntouched, setNavUntouched] = useState(true);
 
-  const launchOverlay = useOverlay();
   const tasks = obj?.status?.pipelineSpec?.tasks ?? [];
   const finallytasks = obj?.status?.pipelineSpec?.finally ?? [];
   const runs = useMemo(
@@ -150,7 +148,6 @@ const PipelineRunLogs: FC<PipelineRunLogsProps> = ({
             tRuns,
             obj?.metadata?.namespace,
             obj?.metadata?.name,
-            launchOverlay,
           )
       : undefined;
 
@@ -351,7 +348,7 @@ export const PipelineRunLogsWithActiveTask: FC<
       obj?.metadata?.namespace,
       obj?.metadata?.name,
       undefined,
-      undefined,
+      obj?.metadata?.uid,
       {
         pipelineRunFinished,
         pipelineRunManagedBy: obj?.spec?.managedBy,

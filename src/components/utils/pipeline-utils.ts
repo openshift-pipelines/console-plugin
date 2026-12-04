@@ -805,7 +805,8 @@ export const getChildPipelinesFromPipelineRun = (
 };
 
 export const isPipelineInPipeline = (pipeline: PipelineKind): boolean =>
-  pipeline?.spec?.tasks?.some(isPipelineInPipelineTask) ?? false;
+  (pipeline?.spec?.tasks?.some(isPipelineInPipelineTask) ?? false) ||
+  (pipeline?.spec?.finally?.some(isPipelineInPipelineTask) ?? false);
 
 export const isPipelineInPipelineTask = (task: PipelineTask): boolean =>
   !!task?.pipelineRef || !!task?.pipelineSpec;

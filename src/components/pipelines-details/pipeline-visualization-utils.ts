@@ -410,14 +410,11 @@ export const getGraphDataModel = (
   const nodes = [];
   const maxWidthForLevel = {};
   dag.topologicalSort((v: Vertex) => {
-    if (!maxWidthForLevel[v.level]) {
-      maxWidthForLevel[v.level] = getTextWidth(v.name);
-    } else {
-      maxWidthForLevel[v.level] = Math.max(
-        maxWidthForLevel[v.level],
-        getTextWidth(v.name),
-      );
-    }
+    const label = v.data.displayName || v.name;
+    maxWidthForLevel[v.level] = Math.max(
+      maxWidthForLevel[v.level] || 0,
+      getTextWidth(label),
+    );
   });
   dag.topologicalSort((vertex: Vertex) => {
     const runAfterTasks = [];
@@ -507,7 +504,7 @@ export const getGraphDataModel = (
     nodes.push(
       createPipelineTaskNode(getNodeType(taskKind), {
         id: vertex.name,
-        label: vertex.name,
+        label: task.displayName || vertex.name,
         width:
           maxWidthForLevel[vertex.level] +
           NODE_PADDING * 2 +
@@ -531,9 +528,12 @@ export const getGraphDataModel = (
     true,
   );
 
-  const maxFinallyNodeName =
-    finallyTaskList.sort((a, b) => b.name.length - a.name.length)[0]?.name ||
-    '';
+  const maxFinallyNodeWidth = finallyTaskList.reduce(
+    (maxWidth, task: PipelineTask) =>
+      Math.max(maxWidth, getTextWidth(task.displayName || task.name)),
+    0,
+  );
+  finallyTaskList.sort((a, b) => b.name.length - a.name.length);
   const finallyNodes = finallyTaskList.map((fTask) => {
     const isTaskSkipped = pipelineRun?.status?.skippedTasks?.some(
       (t) => t.name === fTask.name,
@@ -541,9 +541,9 @@ export const getGraphDataModel = (
 
     return createPipelineTaskNode(NodeType.FINALLY_NODE, {
       id: fTask.name,
-      label: fTask.name,
+      label: fTask.displayName || fTask.name,
       width:
-        getTextWidth(maxFinallyNodeName) +
+        maxFinallyNodeWidth +
         NODE_PADDING * 2 +
         DEFAULT_FINALLLY_GROUP_PADDING * 2,
       height: DEFAULT_NODE_HEIGHT,

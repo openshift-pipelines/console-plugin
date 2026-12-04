@@ -1,19 +1,21 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { TektonParam, TaskKind, SelectedBuilderTask } from '../../../../types';
 import ResourceSidebar from '../ResourceSidebar';
 
 const mockFieldValue = {
   name: 'my-task',
+  displayName: 'Clone source',
   taskRef: { name: 'example-task' },
   params: [],
   workspaces: [],
 };
+const mockSetFieldValue = jest.fn();
 
 jest.mock('formik', () => ({
   useField: jest.fn(() => [{ value: mockFieldValue }, {}, {}]),
   useFormikContext: jest.fn(() => ({
     values: {},
-    setFieldValue: jest.fn(),
+    setFieldValue: mockSetFieldValue,
   })),
 }));
 
@@ -108,6 +110,35 @@ describe('ResourceSidebar', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it.each([
+    { isFinallyTask: false, field: 'formData.tasks.0.displayName' },
+    { isFinallyTask: true, field: 'formData.finallyTasks.0.displayName' },
+  ])('edits only the display name at $field', ({ isFinallyTask, field }) => {
+    render(
+      <ResourceSidebar
+        {...defaultProps}
+        selectedData={{
+          ...makeSelectedData(makeTaskResource([requiredParam])),
+          isFinallyTask,
+        }}
+        hideOptionalTaskParam={false}
+      />,
+    );
+
+    const input = screen.getByRole('textbox', { name: 'Display name' });
+    expect((input as HTMLInputElement).value).toBe('Clone source');
+    fireEvent.change(input, { target: { value: 'Fetch Source' } });
+    expect(mockSetFieldValue).toHaveBeenLastCalledWith(
+      field,
+      'Fetch Source',
+      false,
+    );
+
+    fireEvent.change(input, { target: { value: '' } });
+    expect(mockSetFieldValue).toHaveBeenLastCalledWith(field, undefined, false);
+    expect(defaultProps.onRenameTask).not.toHaveBeenCalled();
   });
 
   describe('hideOptionalTaskParam', () => {

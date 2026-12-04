@@ -3,7 +3,11 @@ import {
   k8sGet,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { saveAs } from 'file-saver';
-import { LOG_SOURCE_TERMINATED, LOG_SOURCE_WAITING } from '../../consts';
+import {
+  LOG_SOURCE_TERMINATED,
+  LOG_SOURCE_WAITING,
+  TEKTON_RESULTS_RECORD_ANNOTATION,
+} from '../../consts';
 import { PodModel } from '../../models';
 import {
   ContainerSpec,
@@ -11,8 +15,6 @@ import {
   PodKind,
   TaskRunKind,
 } from '../../types';
-import { errorModal } from '../modals/error-modal';
-import { t } from '../utils/common-utils';
 import { resourceURL } from '../utils/k8s-utils';
 import {
   fetchMultiClusterLogs,
@@ -72,9 +74,12 @@ const getOrderedStepsFromPod = (
       );
     })
     .catch((err) => {
-      errorModal({
-        error: err.message || t('Error downloading logs.'),
-      });
+      // Pod may be gone from etcd; caller falls back to Tekton Results.
+      // eslint-disable-next-line no-console
+      console.warn(
+        `Pipelines Error : Failed to fetch pod ${ns}/${name} for step order:`,
+        err,
+      );
       return [];
     });
 };
@@ -140,7 +145,7 @@ export const getDownloadAllLogsCallback = (
         name: pipelineTaskName,
         steps: { ...allStepUrls },
         taskRunPath:
-          taskRun.metadata?.annotations?.['results.tekton.dev/record'],
+          taskRun.metadata?.annotations?.[TEKTON_RESULTS_RECORD_ANNOTATION],
       };
       return acc;
     }, {});
@@ -243,7 +248,7 @@ export const getDownloadAllLogsCallbackMultiCluster = (
       // Fallback to Tekton Results if pod/containers are missing
       if (containers.length === 0) {
         const taskRunPath =
-          taskRun.metadata?.annotations?.['results.tekton.dev/record'];
+          taskRun.metadata?.annotations?.[TEKTON_RESULTS_RECORD_ANNOTATION];
 
         if (taskRunPath) {
           try {
@@ -291,7 +296,7 @@ export const getDownloadAllLogsCallbackMultiCluster = (
                 ]);
         } catch (err) {
           const taskRunPath =
-            taskRun.metadata?.annotations?.['results.tekton.dev/record'];
+            taskRun.metadata?.annotations?.[TEKTON_RESULTS_RECORD_ANNOTATION];
 
           if (taskRunPath) {
             try {

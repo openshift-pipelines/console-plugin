@@ -17,6 +17,7 @@ export type ResourceModelLink = {
   resourceKind: string;
   name: string;
   qualifier?: string;
+  displayName?: string;
   disableLink?: boolean;
   namespace?: string;
   resourceApiVersion?: string;
@@ -55,17 +56,17 @@ const DynamicResourceLinkList: FC<DynamicResourceLinkListProps> = ({
                 name,
                 resourceKind,
                 qualifier = '',
+                displayName,
                 disableLink = false,
                 namespace: namespaceForTask,
                 resourceApiVersion = '',
               }) => {
-                let linkName = qualifier;
-                if (qualifier?.length > 0 && name !== qualifier) {
-                  linkName += ` (${name})`;
-                }
+                const label = displayName || qualifier;
+                const linkName =
+                  label && label !== name ? `${label} (${name})` : label;
                 const model = getResourceModelFromTaskKind(resourceKind);
                 return (
-                  <div key={`${resourceKind}/${linkName}`}>
+                  <div key={`${resourceKind}/${qualifier}/${name}`}>
                     {openInNewTab ? (
                       <ResourceLinkWithIcon
                         groupVersionKind={getGroupVersionKindForModel(model)}

@@ -17,13 +17,14 @@ export type UseMultiClusterProxyOptions = {
  * A hub cluster has TektonConfig.spec.scheduler.['multi-cluster-disabled'] === false and TektonConfig.spec.scheduler.['multi-cluster-role'] === 'hub'. (this config is propagating from operator/pkg/reconciler/shared/tektonconfig/scheduler/scheduler.go)
  * A resource executed on Spoke cluster has managedBy === 'kueue.x-k8s.io/multikueue' (for PLRs) or lables with prefix 'kueue.x-k8s.io' (for TRs)
  *
- * @returns { isHub, isResourceManagedByKueue } - isHub indicates hub role; isResourceManagedByKueue indicates the resource executed on a Spoke Cluster
+ * @returns { isHub, isResourceManagedByKueue, loaded } - isHub indicates hub role; isResourceManagedByKueue indicates the resource executed on a Spoke Cluster
  */
 export const useMultiClusterProxyService = (
   options: UseMultiClusterProxyOptions,
 ): {
   isHub: boolean;
   isResourceManagedByKueue: boolean;
+  loaded: boolean;
 } => {
   const [tektonConfig, loaded] = useK8sGet<TektonConfig>(
     TektonConfigModel,
@@ -41,5 +42,5 @@ export const useMultiClusterProxyService = (
         Object.keys(options?.labels).some((key) =>
           key.startsWith(KUEUE_LABEL_PREFIX),
         )));
-  return { isHub, isResourceManagedByKueue };
+  return { isHub, isResourceManagedByKueue, loaded };
 };

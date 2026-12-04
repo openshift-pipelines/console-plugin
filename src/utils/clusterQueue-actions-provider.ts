@@ -30,7 +30,7 @@ export const useClusterQueueActionsProvider = (resource: ClusterQueueKind) => {
   });
 
   const editURL = useMemo(
-    () => `${resourcePathFromModel(ClusterQueueModel, name)}/yaml`,
+    () => `${resourcePathFromModel(ClusterQueueModel, name)}/builder`,
     [name],
   );
 

@@ -1,0 +1,146 @@
+import { render, screen } from '@testing-library/react';
+import { useParams } from 'react-router';
+import { ClusterQueueKind } from '../../../types';
+import { ErrorPage404 } from '../../common/error';
+import { useMultiClusterProxyService } from '../../hooks/useMultiClusterProxyService';
+import { useGetClusterQueue } from '../../hooks/useMultiKueueResources';
+import ClusterQueueDetailsPage from '../ClusterQueueDetailsPage';
+
+jest.mock('react-i18next', () => ({
+  getI18n: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+jest.mock('react-router', () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useParams: jest.fn(),
+}));
+
+jest.mock('@openshift-console/dynamic-plugin-sdk', () => ({
+  ResourceStatus: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+}));
+
+jest.mock('@openshift-console/dynamic-plugin-sdk-internal', () => ({
+  LazyActionMenu: ({ label }: { label: string }) => <span>{label}</span>,
+}));
+
+jest.mock('../../common/error', () => ({
+  ErrorPage404: jest.fn(() => <div data-testid="not-found" />),
+}));
+
+jest.mock('../../status/status-box', () => ({
+  LoadingBox: () => <div data-testid="loading" />,
+}));
+
+jest.mock('../../status/Status', () => ({
+  __esModule: true,
+  default: ({ status }: { status: string }) => <span>{status}</span>,
+}));
+
+jest.mock('../../hooks/useMultiClusterProxyService', () => ({
+  useMultiClusterProxyService: jest.fn(),
+}));
+
+jest.mock('../../hooks/useMultiKueueResources', () => ({
+  useGetClusterQueue: jest.fn(),
+}));
+
+jest.mock('../../details-page/DetailsPage', () => ({
+  __esModule: true,
+  default: ({
+    breadcrumbs,
+    children,
+    customActionMenu,
+    obj,
+    pages,
+    title,
+  }: any) => (
+    <div data-testid="details-page">
+      {title}
+      <span>{breadcrumbs[1].name}</span>
+      <span>{breadcrumbs[2].name}</span>
+      {customActionMenu({}, obj)}
+      {pages[0].component({ obj })}
+      {children}
+    </div>
+  ),
+}));
+
+const useParamsMock = useParams as jest.Mock;
+const useMultiClusterProxyServiceMock =
+  useMultiClusterProxyService as jest.Mock;
+const useGetClusterQueueMock = useGetClusterQueue as jest.Mock;
+const errorPage404Mock = ErrorPage404 as jest.Mock;
+
+const clusterQueue: ClusterQueueKind = {
+  metadata: { name: 'shared-cq' },
+  status: { conditions: [{ type: 'Active', status: 'True' }] },
+};
+
+describe('ClusterQueueDetailsPage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useParamsMock.mockReturnValue({ name: 'shared-cq' });
+  });
+
+  it('waits for hub detection before rendering or watching the ClusterQueue', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: false,
+      loaded: false,
+    });
+    useGetClusterQueueMock.mockReturnValue([undefined, false, undefined]);
+
+    render(<ClusterQueueDetailsPage />);
+
+    expect(screen.getByTestId('loading')).toBeTruthy();
+    expect(useGetClusterQueueMock).toHaveBeenCalledWith('shared-cq', false);
+  });
+
+  it('shows not found and does not enable the ClusterQueue watch on a spoke', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: false,
+      loaded: true,
+    });
+    useGetClusterQueueMock.mockReturnValue([undefined, false, undefined]);
+
+    render(<ClusterQueueDetailsPage />);
+
+    expect(screen.getByTestId('not-found')).toBeTruthy();
+    expect(useGetClusterQueueMock).toHaveBeenCalledWith('shared-cq', false);
+  });
+
+  it('renders the custom page and enables the named watch on a hub', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: true,
+      loaded: true,
+    });
+    useGetClusterQueueMock.mockReturnValue([clusterQueue, true, undefined]);
+
+    render(<ClusterQueueDetailsPage />);
+
+    expect(screen.getByTestId('details-page')).toBeTruthy();
+    expect(screen.getAllByText('shared-cq')).toHaveLength(3);
+    expect(screen.getByText('ClusterQueues')).toBeTruthy();
+    expect(screen.getByText('Actions')).toBeTruthy();
+    expect(screen.getAllByText('Ready')).toHaveLength(2);
+    expect(useGetClusterQueueMock).toHaveBeenCalledWith('shared-cq', true);
+  });
+
+  it('shows not found when the ClusterQueue cannot be loaded', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: true,
+      loaded: true,
+    });
+    useGetClusterQueueMock.mockReturnValue([
+      undefined,
+      true,
+      new Error('Not found'),
+    ]);
+
+    render(<ClusterQueueDetailsPage />);
+
+    expect(errorPage404Mock).toHaveBeenCalled();
+  });
+});

@@ -138,6 +138,22 @@ export const useGetClusterQueue = (
   );
 };
 
+export const useGetLocalQueue = (
+  name?: string,
+  namespace?: string,
+  isHub?: boolean,
+): [LocalQueueKind, boolean, unknown] => {
+  return useK8sWatchResource<LocalQueueKind>(
+    name && namespace
+      ? {
+          groupVersionKind: getGroupVersionKindForModel(LocalQueueModel),
+          name,
+          namespace,
+        }
+      : null,
+  );
+};
+
 export const useLocalQueues = (
   namespace: string,
 ): [LocalQueueKind[], boolean, unknown] => {

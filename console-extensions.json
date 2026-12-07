@@ -361,6 +361,19 @@
     }
   },
   {
+    "type": "console.page/resource/details",
+    "properties": {
+      "model": {
+        "group": "kueue.x-k8s.io",
+        "version": "v1beta2",
+        "kind": "LocalQueue"
+      },
+      "component": {
+        "$codeRef": "localQueueDetails.LocalQueueDetailsPage"
+      }
+    }
+  },
+  {
     "type": "console.page/route",
     "properties": {
       "exact": true,

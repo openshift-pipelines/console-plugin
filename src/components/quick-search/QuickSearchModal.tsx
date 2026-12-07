@@ -185,6 +185,7 @@ const QuickSearchModal: FC<QuickSearchModalProps> = ({
   }, [items]);
 
   useEffect(() => {
+    if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       switch (e.code) {
         case 'Escape':
@@ -208,7 +209,7 @@ const QuickSearchModal: FC<QuickSearchModalProps> = ({
 
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [handleClose, selectNext, selectPrevious, canAdd, handleAdd]);
+  }, [isOpen, handleClose, selectNext, selectPrevious, canAdd, handleAdd]);
 
   if (!isOpen) return null;
 

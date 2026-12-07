@@ -25,8 +25,9 @@ const PipelineRunVisualization: React.FC<PipelineRunVisualizationProps> = ({
     plrStatus !== ComputedStatus.Cancelling;
   const [taskRuns, taskRunsLoaded, , , pendingAdmission, proxyUnavailable] =
     useTaskRuns(pipelineRun?.metadata?.namespace, pipelineRun?.metadata?.name, {
+      pipelineRunUid: pipelineRun?.metadata?.uid,
       pipelineRunFinished,
-      pipelineRunManagedBy: pipelineRun?.spec?.managedBy 
+      pipelineRunManagedBy: pipelineRun?.spec?.managedBy,
     });
   const pipeline: PipelineKind = usePipelineFromPipelineRun(pipelineRun);
   if (!pipeline) {

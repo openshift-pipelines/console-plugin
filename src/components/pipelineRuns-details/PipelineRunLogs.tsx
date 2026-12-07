@@ -307,6 +307,7 @@ export const PipelineRunLogsWithActiveTask: React.FC<
     plrStatus !== ComputedStatus.Cancelling;
   const [taskRuns, taskRunsLoaded, , , pendingAdmission, proxyUnavailable] =
     useTaskRuns(obj?.metadata?.namespace, obj?.metadata?.name, {
+      pipelineRunUid: obj?.metadata?.uid,
       pipelineRunFinished,
       pipelineRunManagedBy: obj?.spec?.managedBy,
     });

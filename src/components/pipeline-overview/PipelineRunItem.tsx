@@ -34,9 +34,10 @@ const PipelineRunItem: React.FC<PipelineRunItemProps> = ({ pipelineRun }) => {
   const [taskRuns] = useTaskRuns(
     pipelineRun?.metadata?.namespace,
     pipelineRun?.metadata?.name,
-    { 
-      pipelineRunFinished, 
-      pipelineRunManagedBy: pipelineRun?.spec?.managedBy 
+    {
+      pipelineRunUid: pipelineRun?.metadata?.uid,
+      pipelineRunFinished,
+      pipelineRunManagedBy: pipelineRun?.spec?.managedBy,
     },
   );
   const path = resourcePath(PipelineRunModel, name, namespace);

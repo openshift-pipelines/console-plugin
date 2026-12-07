@@ -66,6 +66,8 @@ export type WorkloadKind = K8sResourceCommon & {
 
 export type Resource = {
   name: string;
+  borrowingLimit?: string;
+  lendingLimit?: string;
   nominalQuota?: string;
   total?: string;
 };

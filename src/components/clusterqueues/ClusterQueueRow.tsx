@@ -13,10 +13,11 @@ import { ClusterQueueKind, Resource } from '../../types';
 import { getReferenceForModel } from '../pipelines-overview/utils';
 import Status from '../status/Status';
 import { t } from '../utils/common-utils';
+import {
+  getClusterQueueCohort,
+  getClusterQueueStatus,
+} from './clusterQueueUtils';
 import { clusterQueueColumnIds } from './useClusterQueuesColumns';
-
-export const getClusterQueueCohort = (queue: ClusterQueueKind): string =>
-  queue.spec?.cohortName ?? '';
 
 const formatQuota = (resource: Resource) => {
   const quota = resource.nominalQuota ?? '-';
@@ -26,16 +27,6 @@ const formatQuota = (resource: Resource) => {
   }
 
   return resource.name === 'memory' ? quota : `${quota} ${resource.name}`;
-};
-
-export const getClusterQueueStatus = (queue: ClusterQueueKind) => {
-  const activeCondition = queue.status?.conditions?.find(
-    (condition) => condition.type === 'Active',
-  );
-
-  if (activeCondition?.status === 'True') return 'Ready';
-  if (activeCondition?.status === 'False') return 'Error';
-  return 'Pending';
 };
 
 const getNominalQuota = (queue: ClusterQueueKind) => {

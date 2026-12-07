@@ -441,6 +441,24 @@ const fetchTaskRunLogs = async <T extends string | object>(
   return body as T;
 };
 
+// Log shape: src/types/api.ts (name, data) or src/types/resultsSummary.ts (result.data); data is base64
+const decodeTaskRunLogResponse = (response: unknown): string => {
+  if (typeof response === 'string') {
+    return response;
+  }
+  const data =
+    (response as { data?: string })?.data ??
+    (response as { result?: { data?: string } })?.result?.data;
+  if (!data) {
+    return '';
+  }
+  try {
+    return decodeValue(data);
+  } catch {
+    return data;
+  }
+};
+
 export const getTaskRunLog = async (
   taskRunPath: string,
   isDevConsoleProxyAvailable?: boolean,
@@ -451,18 +469,30 @@ export const getTaskRunLog = async (
 
   const logPath = taskRunPath.replace('/records/', '/logs/');
 
-  if (isDevConsoleProxyAvailable) {
-    return fetchTaskRunLogs({ taskRunPath: logPath });
-  } else {
-    const tektonResultsAPI = await getTektonResultsAPIUrl();
-    const url = `https://${tektonResultsAPI}/apis/results.tekton.dev/v1alpha2/parents/${logPath}`;
-    return consoleProxyFetchLog({
+  // Prefer DevConsole logs API (same as the log viewer). When the flag is
+  // omitted (e.g. download-all), try it first and fall back to console proxy.
+  if (isDevConsoleProxyAvailable !== false) {
+    try {
+      return decodeTaskRunLogResponse(
+        await fetchTaskRunLogs({ taskRunPath: logPath }),
+      );
+    } catch (err) {
+      if (isDevConsoleProxyAvailable) {
+        throw err;
+      }
+    }
+  }
+
+  const tektonResultsAPI = await getTektonResultsAPIUrl();
+  const url = `https://${tektonResultsAPI}/apis/results.tekton.dev/v1alpha2/parents/${logPath}`;
+  return decodeTaskRunLogResponse(
+    await consoleProxyFetchLog({
       url,
       method: 'GET',
       allowInsecure: true,
       allowAuthHeader: true,
-    });
-  }
+    }),
+  );
 };
 
 export const useLoadMoreOnScroll = (

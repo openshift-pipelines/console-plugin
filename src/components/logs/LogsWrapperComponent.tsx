@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@patternfly/react-core';
+import { Button, Tooltip } from '@patternfly/react-core';
 import {
   CompressIcon,
   DownloadIcon,
@@ -17,9 +17,13 @@ import { MultiStreamLogs } from './MultiStreamLogs';
 import { TektonTaskRunLog } from './TektonTaskRunLog';
 import { useFullscreen } from './fullscreen';
 import { LoadingInline } from '../Loading';
-import { TektonResourceLabel } from '../../consts';
+import {
+  TEKTON_RESULTS_RECORD_ANNOTATION,
+  TektonResourceLabel,
+} from '../../consts';
 import { getMultiClusterPods } from '../utils/multi-cluster-api';
 import { usePoll } from '../pipelines-metrics/poll-hook';
+import { useTRTaskRunLog } from '../hooks/useTektonResult';
 
 type LogsWrapperComponentProps = {
   taskRun: TaskRunKind;
@@ -109,6 +113,21 @@ const LogsWrapperComponent: React.FC<
     resourceRef.current = null;
   }
 
+  const [trResults, trLoaded, trError] = useTRTaskRunLog(
+    effectiveError ? taskRun?.metadata?.namespace : undefined,
+    effectiveError ? taskRun?.metadata?.name : undefined,
+    taskRun?.metadata?.annotations?.[TEKTON_RESULTS_RECORD_ANNOTATION],
+  );
+
+  const isResultsLoading = !!effectiveError && !trLoaded && !trError;
+  const isLogAvailable = React.useMemo(
+    () => !effectiveError || (!!trResults && !trError),
+    [effectiveError, trResults, trError],
+  );
+  // Only show tooltip once Results has finished and logs are confirmed unavailable
+  const showDownloadUnavailableTooltip =
+    !!effectiveError && !isResultsLoading && !isLogAvailable;
+
   const downloadLogs = () => {
     if (!currentLogGetterRef.current) return;
     const logString = currentLogGetterRef.current();
@@ -135,6 +154,37 @@ const LogsWrapperComponent: React.FC<
       });
   };
 
+  const downloadUnavailableTooltip = t(
+    'Download option is not available as the logs are unavailable.',
+  );
+
+  const downloadButton = (
+    <Button
+      isDisabled={isResultsLoading || !isLogAvailable}
+      variant="link"
+      onClick={downloadLogs}
+      isInline
+    >
+      <DownloadIcon className="pf-v5-u-mr-xs" />
+      {t('Download')}
+    </Button>
+  );
+
+  const downloadAllButton = onDownloadAll ? (
+    <Button
+      variant="link"
+      onClick={startDownloadAll}
+      isDisabled={downloadAllStatus || isResultsLoading || !isLogAvailable}
+      isInline
+    >
+      <span className="pf-v5-l-flex pf-m-row pf-m-gap-sm pf-m-align-items-center">
+        <DownloadIcon />
+        <span>{downloadAllLabel || t('Download all')}</span>
+        {downloadAllStatus && <LoadingInline />}
+      </span>
+    </Button>
+  ) : null;
+
   return (
     <div
       ref={fullscreenRef}
@@ -145,25 +195,23 @@ const LogsWrapperComponent: React.FC<
           isFullscreen ? 'pf-v5-u-background-color-100 pf-v5-u-p-sm' : ''
         }`}
       >
-        <Button variant="link" onClick={downloadLogs} isInline>
-          <DownloadIcon className="pf-v5-u-mr-xs" />
-          {t('Download')}
-        </Button>
+        {showDownloadUnavailableTooltip ? (
+          <Tooltip content={downloadUnavailableTooltip}>
+            <span>{downloadButton}</span>
+          </Tooltip>
+        ) : (
+          downloadButton
+        )}
         <div>|</div>
-        {onDownloadAll && (
+        {downloadAllButton && (
           <>
-            <Button
-              variant="link"
-              onClick={startDownloadAll}
-              isDisabled={downloadAllStatus}
-              isInline
-            >
-              <span className="pf-v5-l-flex pf-m-row pf-m-gap-sm pf-m-align-items-center">
-                <DownloadIcon />
-                <span>{downloadAllLabel || t('Download all')}</span>
-                {downloadAllStatus && <LoadingInline />}
-              </span>
-            </Button>
+            {showDownloadUnavailableTooltip ? (
+              <Tooltip content={downloadUnavailableTooltip}>
+                <span>{downloadAllButton}</span>
+              </Tooltip>
+            ) : (
+              downloadAllButton
+            )}
             <div>|</div>
           </>
         )}
@@ -199,6 +247,9 @@ const LogsWrapperComponent: React.FC<
           <TektonTaskRunLog
             taskRun={taskRun}
             setCurrentLogsGetter={setLogGetter}
+            trResults={trResults}
+            trLoaded={trLoaded}
+            trError={trError}
           />
         )}
       </div>

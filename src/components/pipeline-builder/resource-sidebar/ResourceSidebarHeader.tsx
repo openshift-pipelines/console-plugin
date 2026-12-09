@@ -54,7 +54,7 @@ const ResourceSidebarHeader: FC<ResourceSidebarHeaderProps> = ({
             namespace={resource.metadata.namespace}
             openInNewTab
             largeIcon
-            linkTo={isPipeline}
+            linkTo={isPipeline && resource.kind === PipelineModel.kind}
             data-test-id={resource.metadata.name}
           />
         </div>

@@ -74,7 +74,9 @@ const DynamicResourceLinkList: FC<DynamicResourceLinkListProps> = ({
                         displayName={linkName}
                         namespace={namespaceForTask || namespace}
                         openInNewTab
-                        linkTo={!disableLink}
+                        linkTo={
+                          !disableLink && !!(namespaceForTask || namespace)
+                        }
                       />
                     ) : (
                       <PipelineResourceRef
@@ -82,7 +84,9 @@ const DynamicResourceLinkList: FC<DynamicResourceLinkListProps> = ({
                         resourceName={name}
                         displayName={linkName}
                         namespace={namespaceForTask || namespace}
-                        disableLink={disableLink}
+                        disableLink={
+                          disableLink || !(namespaceForTask || namespace)
+                        }
                         resourceApiVersion={resourceApiVersion}
                       />
                     )}

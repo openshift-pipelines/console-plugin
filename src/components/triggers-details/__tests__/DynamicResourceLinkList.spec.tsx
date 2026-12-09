@@ -3,6 +3,7 @@ import { configure, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DynamicResourceLinkList from '../DynamicResourceLinkList';
 import { PipelineModel, TaskModel } from '../../../models';
+import { getPipelineTaskLinks } from '../../pipelines-details/utils';
 
 configure({ testIdAttribute: 'data-test' });
 
@@ -69,6 +70,35 @@ describe('DynamicResourceLinkList', () => {
         namespace: 'test-ns',
         disableLink: false,
         resourceApiVersion: '',
+      }),
+    );
+  });
+
+  it('uses a PipelineTask display name while retaining the referenced resource', () => {
+    const PipelineTaskLinks = () => {
+      const { taskLinks } = getPipelineTaskLinks({
+        apiVersion: 'tekton.dev/v1',
+        kind: 'Pipeline',
+        metadata: { name: 'example', namespace: 'test-ns' },
+        spec: {
+          tasks: [
+            {
+              name: 'clone',
+              displayName: 'Clone source',
+              taskRef: { kind: 'Task', name: 'git-clone' },
+            },
+          ],
+        },
+      });
+      return <DynamicResourceLinkList namespace="test-ns" links={taskLinks} />;
+    };
+
+    renderWithRouter(<PipelineTaskLinks />);
+
+    expect(mockPipelineResourceRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceName: 'git-clone',
+        displayName: 'Clone source (git-clone)',
       }),
     );
   });

@@ -6,12 +6,13 @@ import { SortByDirection } from '@patternfly/react-table';
 import {
   K8sResourceCommon,
   ResourceLink,
-  RowProps,
   Timestamp,
   getGroupVersionKindForModel,
   ListPageBody,
   ListPageCreateLink,
   useActiveColumns,
+  ResourceIcon,
+  useK8sWatchResource,
 } from '@openshift-console/dynamic-plugin-sdk';
 import {
   ConsoleDataView,
@@ -41,7 +42,7 @@ import {
   sortPipelineAndTaskRunsByDuration,
   sortRunsByComputedStatus,
 } from '../pipelines-details/pipeline-step-utils';
-import { TaskRunKind } from '../../types';
+import { PipelineKind, TaskRunKind } from '../../types';
 import { taskRunFilterReducer } from '../utils/pipeline-filter-reducer';
 import TaskRunStatus from './TaskRunStatus';
 import { ResourceLinkWithIcon } from '../utils/resource-link';
@@ -53,13 +54,22 @@ import { ComputedStatus, PipelineRunKind } from '../../types';
 import { pipelineRunFilterReducer } from '../utils/pipeline-filter-reducer';
 import './TasksNavigationPage.scss';
 import { useDateRangeFilter } from '../hooks/useDateRangeFilter';
+import { GetDataViewRows } from '@openshift-console/dynamic-plugin-sdk/lib/api/internal-types';
 
 const taskRunModelRef = getReferenceForModel(TaskRunModel);
 
 const getTaskRunDataViewRows =
-  (showPipelineColumn: boolean) =>
-  (data: RowProps<TaskRunKind>[], columns: { id: string }[]) => {
-    return data.map(({ obj }) => {
+  (
+    showPipelineColumn: boolean,
+  ): GetDataViewRows<TaskRunKind, { pipelines: PipelineKind[] }> =>
+  (data, columns: { id: string }[]) => {
+    return data.map(({ obj, rowData }) => {
+      const isPipelineExists = !!rowData?.pipelines?.find(
+        (pipeline) =>
+          pipeline.metadata?.name ===
+            obj.metadata?.labels[TektonResourceLabel.pipeline] &&
+          pipeline.metadata?.namespace === obj.metadata?.namespace,
+      );
       const rowCells: Record<
         string,
         { cell: React.ReactNode; props?: object }
@@ -102,11 +112,20 @@ const getTaskRunDataViewRows =
         },
         pipeline: {
           cell: obj.metadata.labels?.[TektonResourceLabel.pipeline] ? (
-            <ResourceLink
-              groupVersionKind={getGroupVersionKindForModel(PipelineModel)}
-              name={obj.metadata.labels[TektonResourceLabel.pipeline]}
-              namespace={obj.metadata.namespace}
-            />
+            isPipelineExists ? (
+              <ResourceLink
+                groupVersionKind={getGroupVersionKindForModel(PipelineModel)}
+                name={obj.metadata.labels[TektonResourceLabel.pipeline]}
+                namespace={obj.metadata.namespace}
+              />
+            ) : (
+              <>
+                <ResourceIcon
+                  groupVersionKind={getGroupVersionKindForModel(PipelineModel)}
+                />
+                <span>{obj.metadata.labels[TektonResourceLabel.pipeline]}</span>
+              </>
+            )
           ) : (
             '-'
           ),
@@ -320,6 +339,12 @@ const TaskRunsList: FC<TaskRunsListPageProps> = ({
     },
   );
 
+  const [pipelines, pipelinesLoaded] = useK8sWatchResource<PipelineKind[]>({
+    isList: true,
+    groupVersionKind: getGroupVersionKindForModel(PipelineModel),
+    namespace: ns,
+  });
+
   const {
     filterValues,
     onFilterChange,
@@ -340,10 +365,11 @@ const TaskRunsList: FC<TaskRunsListPageProps> = ({
       !selectedSources?.length ||
       (selectedSources.includes('cluster-data') &&
         selectedSources.includes('archived-data'));
-    if (bothOrNone) return k8sLoaded && trLoaded;
-    if (selectedSources.includes('cluster-data')) return k8sLoaded;
-    return trLoaded;
-  }, [k8sLoaded, trLoaded, filterValues?.dataSource]);
+    if (bothOrNone) return k8sLoaded && trLoaded && pipelinesLoaded;
+    if (selectedSources.includes('cluster-data'))
+      return k8sLoaded && pipelinesLoaded;
+    return trLoaded && pipelinesLoaded;
+  }, [k8sLoaded, trLoaded, filterValues?.dataSource, pipelinesLoaded]);
 
   /* Set default sort in console data view by started time */
   useEffect(() => {
@@ -393,6 +419,7 @@ const TaskRunsList: FC<TaskRunsListPageProps> = ({
         getDataViewRows={getTaskRunDataViewRows(showPipelineColumn)}
         hideColumnManagement={hideColumnManagement}
         hideNameLabelFilters
+        customRowData={{ pipelines }}
       />
       <div ref={loadMoreRef} />
     </ListPageBody>

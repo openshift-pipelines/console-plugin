@@ -7,6 +7,9 @@ import {
   preferredNameAnnotation,
   RESOURCE_LOADED_FROM_RESULTS_ANNOTATION,
   StartedByAnnotation,
+  TEKTON_RESULTS_LOG_ANNOTATION,
+  TEKTON_RESULTS_RECORD_ANNOTATION,
+  TEKTON_RESULTS_RESULT_ANNOTATION,
 } from '../../consts';
 import { PipelineRunModel } from '../../models';
 import {
@@ -182,9 +185,9 @@ export const getPipelineRunData = (
   );
   delete annotations['kubectl.kubernetes.io/last-applied-configuration'];
   delete annotations['tekton.dev/v1beta1TaskRuns'];
-  delete annotations['results.tekton.dev/log'];
-  delete annotations['results.tekton.dev/record'];
-  delete annotations['results.tekton.dev/result'];
+  delete annotations[TEKTON_RESULTS_LOG_ANNOTATION];
+  delete annotations[TEKTON_RESULTS_RECORD_ANNOTATION];
+  delete annotations[TEKTON_RESULTS_RESULT_ANNOTATION];
   delete annotations[DELETED_RESOURCE_IN_K8S_ANNOTATION];
   delete annotations[RESOURCE_LOADED_FROM_RESULTS_ANNOTATION];
 

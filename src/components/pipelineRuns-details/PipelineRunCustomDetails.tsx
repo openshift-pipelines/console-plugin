@@ -56,7 +56,7 @@ const PipelineRunCustomDetails: FC<PipelineRunCustomDetailsProps> = ({
     pipelineRun?.metadata?.namespace,
     pipelineRun?.metadata?.name,
     undefined,
-    undefined,
+    pipelineRun?.metadata?.uid,
     {
       pipelineRunFinished,
       pipelineRunManagedBy: pipelineRun?.spec?.managedBy,

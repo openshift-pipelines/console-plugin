@@ -5,10 +5,7 @@ import { LogViewer } from '@patternfly/react-log-viewer';
 import * as _ from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import {
-  WatchK8sResource,
-  useOverlay,
-} from '@openshift-console/dynamic-plugin-sdk';
+import { WatchK8sResource } from '@openshift-console/dynamic-plugin-sdk';
 import { PipelineRunModel } from '../../models';
 import {
   ComputedStatus,
@@ -55,7 +52,6 @@ const PipelineRunLogs: FC<PipelineRunLogsProps> = ({
   const { t } = useTranslation();
   const [activeItem, setActiveItem] = useState<string>(null);
   const [navUntouched, setNavUntouched] = useState(true);
-  const launchOverlay = useOverlay();
 
   const pipelineTasks = useMemo(
     () => [
@@ -153,9 +149,8 @@ const PipelineRunLogs: FC<PipelineRunLogsProps> = ({
         : getDownloadAllLogsCallback(
             taskRunNames,
             tRuns,
-            obj.metadata?.namespace,
-            obj.metadata?.name,
-            launchOverlay,
+            obj?.metadata?.namespace,
+            obj?.metadata?.name,
           )
       : undefined;
 
@@ -300,7 +295,7 @@ export const PipelineRunLogsWithActiveTask: FC<
       obj?.metadata?.namespace,
       obj?.metadata?.name,
       undefined,
-      undefined,
+      obj?.metadata?.uid,
       {
         pipelineRunFinished,
         pipelineRunManagedBy: obj?.spec?.managedBy,

@@ -21,6 +21,7 @@ import {
   isClusterConnected,
   useClusterQueues,
   useGetClusterQueue,
+  useGetLocalQueue,
   useGetMultiKueueCluster,
   useLocalQueues,
   useWorkloads,
@@ -157,6 +158,47 @@ describe('useGetClusterQueue', () => {
     testHook(() => useGetClusterQueue('cluster-queue', false));
 
     expect(useK8sWatchResourceMock).toHaveBeenCalledWith(null);
+    expect(getGroupVersionKindForModelMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useGetLocalQueue', () => {
+  const localQueue: LocalQueueKind = {
+    metadata: { name: 'ci-builds-fast', namespace: 'cicd-platform' },
+    spec: { clusterQueue: 'fleet-shared-cq' },
+  };
+  const localQueueGVK = {
+    group: LocalQueueModel.apiGroup,
+    version: LocalQueueModel.apiVersion,
+    kind: LocalQueueModel.kind,
+  };
+
+  beforeEach(() => {
+    useK8sWatchResourceMock.mockReturnValue([localQueue, true, null]);
+  });
+
+  it('should watch the named LocalQueue in its namespace', () => {
+    const { result } = testHook(() =>
+      useGetLocalQueue('ci-builds-fast', 'cicd-platform'),
+    );
+
+    expect(getGroupVersionKindForModelMock).toHaveBeenCalledWith(
+      LocalQueueModel,
+    );
+    expect(useK8sWatchResourceMock).toHaveBeenCalledWith({
+      groupVersionKind: localQueueGVK,
+      name: 'ci-builds-fast',
+      namespace: 'cicd-platform',
+    });
+    expect(result.current).toEqual([localQueue, true, null]);
+  });
+
+  it('should skip the watch when the name or namespace is missing', () => {
+    testHook(() => useGetLocalQueue(undefined, 'cicd-platform'));
+    testHook(() => useGetLocalQueue('ci-builds-fast', undefined));
+
+    expect(useK8sWatchResourceMock).toHaveBeenNthCalledWith(1, null);
+    expect(useK8sWatchResourceMock).toHaveBeenNthCalledWith(2, null);
     expect(getGroupVersionKindForModelMock).not.toHaveBeenCalled();
   });
 });

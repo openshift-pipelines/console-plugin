@@ -25,10 +25,10 @@ import { Tooltip } from '@patternfly/react-core';
 import { useTaskRuns } from '../hooks/useTaskRuns';
 import {
   TaskRunModel,
-  PipelineModel,
   NamespaceModel,
   TaskModel,
   PodModel,
+  PipelineRunModel,
 } from '../../models';
 import {
   ALL_NAMESPACES_KEY,
@@ -100,11 +100,22 @@ const getTaskRunDataViewRows =
             />
           ),
         },
-        pipeline: {
-          cell: obj.metadata.labels?.[TektonResourceLabel.pipeline] ? (
+        // pipeline: {
+        //   cell: obj.metadata.labels?.[TektonResourceLabel.pipeline] ? (
+        //     <ResourceLink
+        //       groupVersionKind={getGroupVersionKindForModel(PipelineModel)}
+        //       name={obj.metadata.labels[TektonResourceLabel.pipeline]}
+        //       namespace={obj.metadata.namespace}
+        //     />
+        //   ) : (
+        //     '-'
+        //   ),
+        // },
+        pipelineRun: {
+          cell: obj.metadata.labels?.[TektonResourceLabel.pipelinerun] ? (
             <ResourceLink
-              groupVersionKind={getGroupVersionKindForModel(PipelineModel)}
-              name={obj.metadata.labels[TektonResourceLabel.pipeline]}
+              groupVersionKind={getGroupVersionKindForModel(PipelineRunModel)}
+              name={obj.metadata.labels[TektonResourceLabel.pipelinerun]}
               namespace={obj.metadata.namespace}
             />
           ) : (
@@ -235,16 +246,22 @@ const TaskRunsList: FC<TaskRunsListPageProps> = ({
         sort: 'metadata.namespace',
         props: { modifier: 'nowrap' },
       },
-      ...(showPipelineColumn
-        ? [
-            {
-              title: t('Pipeline'),
-              id: 'pipeline',
-              sort: `metadata.labels["${TektonResourceLabel.pipeline}"]`,
-              props: { modifier: 'nowrap' },
-            },
-          ]
-        : []),
+      // ...(showPipelineColumn
+      //   ? [
+      //       {
+      //         title: t('Pipeline'),
+      //         id: 'pipeline',
+      //         sort: `metadata.labels["${TektonResourceLabel.pipeline}"]`,
+      //         props: { modifier: 'nowrap' },
+      //       },
+      //     ]
+      //   : []),
+      {
+        title: t('PipelineRun'),
+        id: 'pipelineRun',
+        sort: `metadata.labels["${TektonResourceLabel.pipelinerun}"]`,
+        props: { modifier: 'nowrap' },
+      },
       {
         title: t('Task'),
         id: 'task',

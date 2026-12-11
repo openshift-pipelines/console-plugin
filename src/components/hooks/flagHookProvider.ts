@@ -43,9 +43,11 @@ import {
   FLAG_HIDE_STATIC_PIPELINE_PLUGIN_TRIGGERS_NAV_OPTION,
   FLAG_HIDE_STATIC_PIPELINE_PLUGIN_TRIGGERTEMPLATES_LIST,
   FLAG_HIDE_STATIC_PIPELINE_PLUGIN_TRIGGERTEMPLATE_DETAILS,
+  FLAG_PIPELINES_KUEUE_HUB,
   FLAG_PIPELINE_TEKTON_RESULT_INSTALLED,
 } from '../../consts';
 import { TektonResultModel } from '../../models';
+import { useMultiClusterProxyService } from './useMultiClusterProxyService';
 
 export const useFlagHookProvider = (setFeatureFlag: SetFeatureFlag) => {
   setFeatureFlag(
@@ -152,4 +154,14 @@ export const useTektonResultInstallProvider = (
     fetch();
   }, []);
   setFeatureFlag(FLAG_PIPELINE_TEKTON_RESULT_INSTALLED, data ? true : false);
+};
+
+export const useKueueHubFlag = (setFeatureFlag: SetFeatureFlag) => {
+  const { isHub, loaded } = useMultiClusterProxyService({});
+
+  useEffect(() => {
+    if (loaded) {
+      setFeatureFlag(FLAG_PIPELINES_KUEUE_HUB, isHub);
+    }
+  }, [isHub, loaded, setFeatureFlag]);
 };

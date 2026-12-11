@@ -542,6 +542,28 @@
     }
   },
   {
+    "type": "console.flag/hookProvider",
+    "properties": {
+      "handler": { "$codeRef": "hookProvider.useKueueHubFlag" }
+    }
+  },
+  {
+    "type": "console.page/resource/list",
+    "properties": {
+      "model": {
+        "group": "kueue.x-k8s.io",
+        "version": "v1beta2",
+        "kind": "ClusterQueue"
+      },
+      "component": {
+        "$codeRef": "clusterQueueBuilder.ClusterQueueListRedirect"
+      }
+    },
+    "flags": {
+      "required": ["PIPELINES_KUEUE_HUB"]
+    }
+  },
+  {
     "type": "console.page/resource/list",
     "properties": {
       "model": {

@@ -1,58 +1,32 @@
-## Instructions for large language models and AI coding agents
+# OpenShift Pipelines Console Plugin
 
-You are working on an OpenShift dynamic console plugin that adds OpenShift Pipelines UI to the OpenShift Console. It is shipped and enabled by the OpenShift Pipelines operator and targets OpenShift 4.15+.
+This dynamic plugin adds Pipelines, PipelineRuns, TaskRuns, topology, and logs to the OpenShift Web Console. See README.md, CONTRIBUTING.md, and docs/architecture.md for setup and architecture.
 
-## Tech Stack
+## Communication
 
-- TypeScript, React 18, PatternFly 6, Webpack 5
-- Yarn 4 (Corepack), Node 22
-- OpenShift Console Dynamic Plugin SDK (`@openshift-console/dynamic-plugin-sdk`)
+- Be clear and concise. Skip routine end-of-task recaps unless requested. Still report blockers, failed or skipped checks, and anything the user needs to do next.
+- Read-only investigation is allowed without approval. Before editing files, running commands that modify the checkout, or changing an external system, state the proposed scope and wait for explicit approval. Ask again if the scope changes.
 
-## Repository Layout
+## Working rules
 
-- `src/components/` — UI (pipelines, pipelineRuns, tasks, topology, pac, approval-tasks, metrics)
-- `src/types/` — generated from `openapi/spec.yml` via openapi-typescript
-- `src/models.ts` — K8s resource models; `src/consts.ts` — shared constants
-- `console-extensions.json` — extension points registered with the console
-- `locales/` — i18n JSON; `scripts/` — build & tooling helpers
+- Read nearby code and tests and reuse existing hooks, helpers, types, and components. Keep changes scoped; preserve local edits. Show a short plan before editing more than three files.
+- Ask before adding a dependency or useEffect. Prefer derived values, event handlers, and existing SDK hooks. Do not hand-edit yarn.lock or generated files.
+- Do not push, publish, open a PR, or change a cluster unless asked. Never push directly to master or a release branch; backport only when asked.
 
-## Common Commands
+## Console SDK and data
 
-```sh
-yarn install && yarn start   # dev server on :9001
-yarn build                   # production build
-yarn test                    # Jest unit tests
-yarn lint                    # ESLint + Stylelint (with --fix)
-yarn generate-types          # regenerate API types from OpenAPI spec
-yarn i18n                    # rebuild translation files
-```
+- Look in src/components/hooks/, src/components/utils/, src/utils/, and src/models.ts before adding code. Prefer public @openshift-console/dynamic-plugin-sdk exports; verify them in the installed SDK and in openshift/console at the matching release ref, not main. Check the target branch's package.json SDK pins, @console/pluginAPI requirement, and product compatibility guidance.
+- Reuse Kubernetes SDK watches for live data and existing Tekton Results helpers for history. Preserve merge precedence and deduplication, normalize at the hook/helper layer, and keep usable data visible if one source fails.
+- Keep console-extensions.json and package.json exposedModules aligned for new extensions; verify each $codeRef resolves to its intended export.
 
-## CI/CD
+## Shared-module CVEs
 
-- **ci-operator** (configured in `openshift/release` repo under
-  `ci-operator/config/openshift-pipelines/console-plugin/`): runs `yarn build`
-  and `./test-frontend.sh` (Jest) on every PR in the main and master branch.
-- **Konflux/Productization** builds live in `openshift-pipelines/p12n-console-plugin`
-  (`.tekton/` PipelineRuns, pushes to `quay.io/redhat-user-workloads`).
-- **GitHub Actions** (`.github/workflows/`): container image build on push/PR;
-  PRs go to `ttl.sh` (24h), releases to GHCR.
+- Before bumping a dependency, check yarn why, yarn.lock, webpack.config.ts, and the matching Console host's federation config. Use build output or shipped-artifact evidence to distinguish host-provided, plugin-bundled/fallback, and build/test or container OS copies.
+- A plugin lockfile change cannot fix a host-only runtime copy. Record the affected artifact, resolved version, evidence, and owner; say unverified when evidence is missing. For plugin fixes, use the branch's lockfile workflow and see .cursor/skills/fix-cves/SKILL.md.
 
-## Conventions
+## UI and validation
 
-- CSS: prefix classes with `pipelines-console-plugin-`; no hex colors (use PF vars).
-- i18n namespace: `plugin__pipelines-console-plugin`. Run `yarn i18n` after string changes.
-- Extensions: add entries to `console-extensions.json` + `exposedModules` in `package.json`.
-- Single-file lint: `npx eslint src/path/to/file.ts`
-- Single-file type-check: `npx tsc --noEmit src/path/to/file.ts`
-
-## Architecture
-
-- Plugin loaded at runtime via Webpack module federation (`ConsoleRemotePlugin`).
-- K8s interactions use the console SDK's `useK8sWatchResource` / `k8sGet` hooks.
-- Tekton Results API accessed via `consoleFetchJSON` through the console backend proxy.
-- Topology decorators use `@patternfly/react-topology`.
-
-## Testing
-
-- Unit: Jest + React Testing Library (`yarn test`)
-- Integration: Cypress (`integration-tests/` workspace). Pattern: `.cursor/skills/add-resource-page/`
+- Follow the touched component's PatternFly major version, use theme tokens, and translate user-facing text in plugin\_\_pipelines-console-plugin. Use accessible labels and keyboard controls; handle loading, error, and empty states. Never log or render secrets.
+- Add behavior tests for features and regression tests for fixes. For run-data changes, cover Kubernetes only, Results only, overlap, and failure of either source.
+- Use the branch-pinned Node and Yarn. Dev: yarn install, then yarn start. Validate code with yarn lint (auto-fixes), yarn tsc --noEmit, and yarn test; use yarn build and ./test-frontend.sh where applicable. Run yarn i18n for string changes and yarn generate-types for OpenAPI changes.
+- In the handoff, list what changed, what was reused, tests added, and checks run or skipped.

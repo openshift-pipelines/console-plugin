@@ -8,7 +8,9 @@ import {
   useOverlay,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { PipelineRunModel } from '../../models';
-import { startPipelineModal } from '../start-pipeline';
+import { useErrorModal } from '../modals/error-modal';
+
+const loadStartPipelineModals = () => import('../start-pipeline');
 
 type StateProps = {
   impersonate?: {
@@ -30,11 +32,16 @@ const PipelineStartButton: FC<PipelineStartButtonProps & StateProps> = ({
 }) => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
   const launchModal = useOverlay();
+  const launchErrorModal = useErrorModal();
 
   const openPipelineModal = () => {
-    launchModal(startPipelineModal, {
-      pipeline,
-    });
+    loadStartPipelineModals()
+      .then(({ startPipelineModal }) => {
+        launchModal(startPipelineModal, {
+          pipeline,
+        });
+      })
+      .catch((err) => launchErrorModal({ error: err.message }));
   };
   const defaultAccessReview: AccessReviewResourceAttributes = {
     group: PipelineRunModel.apiGroup,

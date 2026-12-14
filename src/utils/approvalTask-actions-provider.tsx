@@ -8,9 +8,11 @@ import { useTranslation } from 'react-i18next';
 import { ApprovalTaskModel } from '../models';
 import { ApprovalTaskKind, ApproverStatusResponse } from '../types';
 import { ApprovalFields, ApprovalLabels } from '../consts';
-import { approvalModal } from '../components/approval-tasks/modal';
 import { useActiveUserWithUpdate } from '../components/hooks/hooks';
+import { useErrorModal } from '../components/modals/error-modal';
 import { isUserAuthorizedForApproval } from '../components/utils/approval-group-utils';
+
+const loadApprovalModal = () => import('../components/approval-tasks/modal');
 
 export const useApprovalTaskActionsProvider = (
   resource: ApprovalTaskKind,
@@ -18,6 +20,7 @@ export const useApprovalTaskActionsProvider = (
   const { t } = useTranslation('plugin__pipelines-console-plugin');
   const { currentUser, updateUserInfo } = useActiveUserWithUpdate();
   const launchOverlay = useOverlay();
+  const launchErrorModal = useErrorModal();
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
 
   const { name, namespace } = resource.metadata;
@@ -84,13 +87,17 @@ export const useApprovalTaskActionsProvider = (
         disabled: isDisabled,
         disabledTooltip: disabledTooltip(),
         cta: () => {
-          launchOverlay(approvalModal, {
-            resource,
-            pipelineRunName,
-            userName: currentUser?.username,
-            currentUser,
-            type: 'approve',
-          });
+          loadApprovalModal()
+            .then(({ approvalModal }) => {
+              launchOverlay(approvalModal, {
+                resource,
+                pipelineRunName,
+                userName: currentUser?.username,
+                currentUser,
+                type: 'approve',
+              });
+            })
+            .catch((err) => launchErrorModal({ error: err.message }));
         },
       },
       {
@@ -99,13 +106,17 @@ export const useApprovalTaskActionsProvider = (
         disabled: isDisabled,
         disabledTooltip: disabledTooltip(),
         cta: () => {
-          launchOverlay(approvalModal, {
-            resource,
-            pipelineRunName,
-            userName: currentUser?.username,
-            currentUser,
-            type: 'reject',
-          });
+          loadApprovalModal()
+            .then(({ approvalModal }) => {
+              launchOverlay(approvalModal, {
+                resource,
+                pipelineRunName,
+                userName: currentUser?.username,
+                currentUser,
+                type: 'reject',
+              });
+            })
+            .catch((err) => launchErrorModal({ error: err.message }));
         },
       },
     ];
@@ -120,5 +131,6 @@ export const useApprovalTaskActionsProvider = (
     state,
     pipelineRunName,
     launchOverlay,
+    launchErrorModal,
   ]);
 };

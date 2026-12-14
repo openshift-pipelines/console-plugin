@@ -53,6 +53,8 @@ export type PipelineBuilderTaskResources = {
   clusterResolverTasks: TaskKind[];
   clusterResolverPipelines?: PipelineKind[];
   namespacedPipelines?: PipelineKind[];
+  otherNamespacedTasks?: TaskKind[];
+  otherNamespacedPipelines?: PipelineKind[];
   tasksLoaded: boolean;
 };
 

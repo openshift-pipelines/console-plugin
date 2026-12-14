@@ -15,7 +15,7 @@ import {
   SelectedBuilderTask,
   TaskKind,
 } from '../../../types';
-import { PipelineModel } from '../../../models';
+import { NamespaceModel, PipelineModel } from '../../../models';
 import ResourceSidebarHeader from './ResourceSidebarHeader';
 import ResourceSidebarName from './ResourceSidebarName';
 import ResourceSidebarParam from './ResourceSidebarParam';
@@ -24,12 +24,14 @@ import TaskSidebarWhenExpression from './TaskSidebarWhenExpression';
 import ResourceSidebarWorkspace from './ResourceSidebarWorkspace';
 import { getPipelineTaskLinks } from '../../pipelines-details/utils';
 import DynamicResourceLinkList from '../../triggers-details/DynamicResourceLinkList';
+import { getGroupVersionKindForModel } from '@openshift-console/dynamic-plugin-sdk';
 
 import './ResourceSidebar.scss';
 import { TaskType, UpdateOperationRenameTaskData } from '../types';
 import { getTaskParameters, getTaskResources } from '../utils';
 import { CloseButton } from '@patternfly/react-component-groups';
 import { paramIsRequired } from '../../start-pipeline/validation-utils';
+import { ResourceLinkWithIcon } from '../../../components/utils/resource-link';
 
 type ResourceSidebarProps = {
   errorMap?: FormikErrors<PipelineTask>[];
@@ -125,6 +127,14 @@ const ResourceSidebar: FC<ResourceSidebarProps> = (props) => {
         />
       </StackItem>
       <StackItem className="opp-task-sidebar__content pf-v6-c-form">
+        {resource?.metadata?.namespace && (
+          <ResourceLinkWithIcon
+            groupVersionKind={getGroupVersionKindForModel(NamespaceModel)}
+            model={NamespaceModel}
+            name={resource.metadata.namespace}
+            openInNewTab={true}
+          />
+        )}
         <ResourceSidebarName
           name={`${formikTaskReference}.name`}
           taskName={resource.metadata.name}

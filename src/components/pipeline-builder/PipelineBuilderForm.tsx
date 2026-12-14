@@ -10,6 +10,7 @@ import {
 import { FormikProps } from 'formik';
 import * as _ from 'lodash';
 import { useTranslation } from 'react-i18next';
+import { PIPELINE_NAMESPACE } from '../../consts';
 import { PipelineModel } from '../../models';
 import {
   PipelineKind,
@@ -74,7 +75,55 @@ const PipelineBuilderForm: FC<PipelineBuilderFormProps> = (props) => {
     values: { editorType, formData, taskResources },
     validateForm,
   } = props;
-  useFormikFetchAndSaveTasks(namespace, validateForm);
+
+  const otherNamespaces = useMemo(() => {
+    const taskNamespaces = new Set<string>();
+    const pipelineNamespaces = new Set<string>();
+
+    const alltasks = [
+      ...(formData?.tasks ?? []),
+      ...(formData?.finallyTasks ?? []),
+    ];
+
+    alltasks.forEach((task) => {
+      const ref = task?.taskRef ?? task?.pipelineRef;
+
+      if (ref?.resolver !== 'cluster') {
+        return;
+      }
+      const refNamespace = ref.params?.find(
+        (p) => p.name === 'namespace',
+      )?.value;
+
+      /* ignoring current ns and PIPELINE_NAMESPACE  */
+      if (
+        !refNamespace ||
+        refNamespace === namespace ||
+        refNamespace === PIPELINE_NAMESPACE
+      ) {
+        return;
+      }
+
+      /* the cluster resolver defaults an omitted kind to `task` */
+      const refKind =
+        ref.params?.find((p) => p.name === 'kind')?.value?.toLowerCase() ||
+        'task';
+
+      if (refKind === 'pipeline') {
+        pipelineNamespaces.add(refNamespace);
+      } else {
+        taskNamespaces.add(refNamespace);
+      }
+    });
+
+    return {
+      tasks: [...taskNamespaces],
+      pipelines: [...pipelineNamespaces],
+    };
+  }, [formData?.tasks, formData?.finallyTasks, namespace]);
+
+  useFormikFetchAndSaveTasks(namespace, validateForm, { otherNamespaces });
+
   useExplicitPipelineTaskTouch();
 
   const statusRef = useRef(status);

@@ -59,6 +59,12 @@ jest.mock('../ResourceSidebarResource', () => ({
   default: () => <div data-testid="task-sidebar-resource" />,
 }));
 
+jest.mock('../../../utils/resource-link', () => ({
+  ResourceLinkWithIcon: ({ name }: { name?: string }) => (
+    <div data-testid="resource-link">{name}</div>
+  ),
+}));
+
 jest.mock('@patternfly/react-component-groups', () => ({
   CloseButton: ({ onClick }: any) => (
     <button data-testid="close-button" onClick={onClick} />

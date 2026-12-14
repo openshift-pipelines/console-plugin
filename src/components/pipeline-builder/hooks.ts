@@ -1,11 +1,13 @@
 import {
+  checkAccess,
   getGroupVersionKindForModel,
+  K8sModel,
   useAccessReview,
   useK8sWatchResource,
   useK8sWatchResources,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { FormikErrors, FormikTouched, useFormikContext } from 'formik';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PIPELINE_NAMESPACE } from '../../consts';
 import { PipelineModel, ProjectModel, TaskModel } from '../../models';
@@ -15,6 +17,7 @@ import {
   PipelineTask,
   TaskKind,
 } from '../../types';
+import { useDeepCompareMemoize } from '../hooks/deep-compare-memoize';
 import { AddNodeDirection } from '../pipeline-topology/const';
 import {
   PipelineBuilderTaskNodeModel,
@@ -53,13 +56,72 @@ import {
 } from './types';
 import { findTask, getTopLevelErrorMessage } from './utils';
 
+const taskWatchKey = (namespace: string) => `task-${namespace}`;
+const pipelineWatchKey = (namespace: string) => `pipeline-${namespace}`;
+
+const useAllowedNamespaces = (
+  model: K8sModel,
+  namespaces: string[],
+): { allowed: string[]; loading: boolean } => {
+  const [state, setState] = useState<{ allowed: string[]; loading: boolean }>({
+    allowed: [],
+    loading: namespaces.length > 0,
+  });
+  const stableNamespaces = useDeepCompareMemoize(namespaces);
+
+  useEffect(() => {
+    if (stableNamespaces.length === 0) {
+      setState({ allowed: [], loading: false });
+      return undefined;
+    }
+
+    let cancelled = false;
+    setState((previous) => ({ ...previous, loading: true }));
+
+    Promise.all(
+      stableNamespaces.map((ns) =>
+        checkAccess({
+          group: model.apiGroup,
+          resource: model.plural,
+          verb: 'list',
+          namespace: ns,
+        })
+          .then((review) => (review?.status?.allowed ? ns : null))
+          .catch(() => null),
+      ),
+    ).then((results) => {
+      if (!cancelled) {
+        setState({ allowed: results.filter(Boolean), loading: false });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [model, stableNamespaces]);
+
+  return state;
+};
+
 export const useFormikFetchAndSaveTasks = (
   namespace: string,
   validateForm: () => Promise<FormikErrors<PipelineBuilderFormikValues>>,
+  options?: {
+    otherNamespaces?: { tasks: string[]; pipelines: string[] };
+  },
 ) => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
   const { setFieldValue, setStatus, values } =
     useFormikContext<PipelineBuilderFormikValues>();
+
+  const otherTaskNamespaces = useAllowedNamespaces(
+    TaskModel,
+    options?.otherNamespaces?.tasks ?? [],
+  );
+  const otherPipelineNamespaces = useAllowedNamespaces(
+    PipelineModel,
+    options?.otherNamespaces?.pipelines ?? [],
+  );
 
   const [canListClusterPipelines, canListClusterPipelinesLoading] =
     useAccessReview({
@@ -93,6 +155,25 @@ export const useFormikFetchAndSaveTasks = (
       optional: true,
     },
   });
+
+  const otherNamespacedResources = useK8sWatchResources<{
+    [key: string]: (TaskKind | PipelineKind)[];
+  }>(
+    Object.fromEntries([
+      ...otherTaskNamespaces.allowed.map((ns) => [
+        taskWatchKey(ns),
+        { kind: getReferenceForModel(TaskModel), isList: true, namespace: ns },
+      ]),
+      ...otherPipelineNamespaces.allowed.map((ns) => [
+        pipelineWatchKey(ns),
+        {
+          kind: getReferenceForModel(PipelineModel),
+          isList: true,
+          namespace: ns,
+        },
+      ]),
+    ]),
+  );
 
   const [
     namespacedPipelinesRaw,
@@ -147,6 +228,44 @@ export const useFormikFetchAndSaveTasks = (
     namespacedPipelinesRaw,
   ]);
 
+  const otherNamespacedTasksReady =
+    !otherTaskNamespaces.loading &&
+    otherTaskNamespaces.allowed.every((ns) => {
+      const watch = otherNamespacedResources[taskWatchKey(ns)];
+      return watch?.loaded || !!watch?.loadError;
+    });
+
+  const otherNamespacedPipelinesReady =
+    !otherPipelineNamespaces.loading &&
+    otherPipelineNamespaces.allowed.every((ns) => {
+      const watch = otherNamespacedResources[pipelineWatchKey(ns)];
+      return watch?.loaded || !!watch?.loadError;
+    });
+
+  const otherNamespacedTaskData = useDeepCompareMemoize(
+    otherNamespacedTasksReady
+      ? otherTaskNamespaces.allowed.flatMap(
+          (ns) =>
+            (otherNamespacedResources[taskWatchKey(ns)]?.data ??
+              []) as TaskKind[],
+        )
+      : null,
+  );
+
+  const otherNamespacedPipelineData = useDeepCompareMemoize(
+    otherNamespacedPipelinesReady
+      ? otherPipelineNamespaces.allowed.flatMap(
+          (ns) =>
+            (otherNamespacedResources[pipelineWatchKey(ns)]?.data ??
+              []) as PipelineKind[],
+        )
+      : null,
+  );
+
+  const otherNamespacedLoadError = Object.values(otherNamespacedResources).find(
+    (r) => r?.loadError,
+  )?.loadError;
+
   const clusterResolverPipelineData = useMemo(() => {
     if (canListClusterPipelinesLoading) {
       return null;
@@ -180,10 +299,24 @@ export const useFormikFetchAndSaveTasks = (
         false,
       );
     }
+    if (otherNamespacedTaskData) {
+      setFieldValue(
+        'taskResources.otherNamespacedTasks',
+        otherNamespacedTaskData,
+        false,
+      );
+    }
     if (namespacedPipelineData !== null) {
       setFieldValue(
         'taskResources.namespacedPipelines',
         namespacedPipelineData,
+        false,
+      );
+    }
+    if (otherNamespacedPipelineData !== null) {
+      setFieldValue(
+        'taskResources.otherNamespacedPipelines',
+        otherNamespacedPipelineData,
         false,
       );
     }
@@ -205,7 +338,9 @@ export const useFormikFetchAndSaveTasks = (
       !!namespacedTaskData &&
       !!clusterResolverTaskData &&
       namespacedPipelineData !== null &&
-      clusterResolverPipelineData !== null;
+      clusterResolverPipelineData !== null &&
+      otherNamespacedTaskData !== null &&
+      otherNamespacedPipelineData !== null;
     setFieldValue('taskResources.tasksLoaded', tasksLoaded, false);
     if (tasksLoaded) {
       setTimeout(() => {
@@ -218,6 +353,8 @@ export const useFormikFetchAndSaveTasks = (
     clusterResolverTaskData,
     namespacedPipelineData,
     clusterResolverPipelineData,
+    otherNamespacedTaskData,
+    otherNamespacedPipelineData,
     validateForm,
   ]);
 
@@ -225,14 +362,13 @@ export const useFormikFetchAndSaveTasks = (
     namespacedTasks.loadError ||
     clusterResolverTasks.loadError ||
     (canListNamespacedPipelines ? namespacedPipelinesLoadError : undefined) ||
-    (canListClusterPipelines ? clusterResolverPipelinesLoadError : undefined);
+    (canListClusterPipelines ? clusterResolverPipelinesLoadError : undefined) ||
+    otherNamespacedLoadError;
   useEffect(() => {
-    if (!error) return;
-
     setStatus({
-      taskLoadingError: t('Failed to load Tasks. {{error}}', {
-        error,
-      }),
+      taskLoadingError: error
+        ? t('Failed to load Tasks. {{error}}', { error })
+        : undefined,
     });
   }, [t, setStatus, error]);
 };

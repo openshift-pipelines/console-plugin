@@ -14,13 +14,18 @@ import {
 jest.mock('@openshift-console/dynamic-plugin-sdk', () => ({
   ...jest.requireActual('@openshift-console/dynamic-plugin-sdk'),
   useAccessReview: jest.fn(),
-  useModal: () => jest.fn(),
+  useOverlay: () => jest.fn(),
   AccessReviewResourceAttributes: {},
 }));
 
-jest.mock('../../../start-pipeline/StartPipelineModal', () => () => (
-  <div data-testid="mock-start-pipeline-modal">Mocked StartPipelineModal</div>
-));
+// Must not be part of this module's static graph (same as action providers).
+jest.mock('../../../start-pipeline', () => {
+  throw new Error('start-pipeline must only be loaded lazily, from a cta');
+});
+
+jest.mock('../../../modals/error-modal', () => ({
+  useErrorModal: () => jest.fn(),
+}));
 
 jest.mock('react-dnd', () => ({
   DndProvider: ({ children }: { children: ReactNode }) => children,

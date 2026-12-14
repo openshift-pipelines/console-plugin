@@ -13,11 +13,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useGetActiveUser } from '../components/hooks/hooks';
 import { useErrorModal } from '../components/modals/error-modal';
-import {
-  AddTriggerModal,
-  RemoveTriggerModal,
-  startPipelineModal,
-} from '../components/start-pipeline';
 import { rerunPipeline } from '../components/utils/pipelines-actions';
 import { usePipelineTriggerTemplateNames } from '../components/utils/triggers';
 import {
@@ -44,6 +39,8 @@ export const triggerPipeline = (
       }
     });
 };
+
+const loadStartPipelineModals = () => import('../components/start-pipeline');
 
 export const usePipelineActionsProvider = (resource: PipelineWithLatest) => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
@@ -112,10 +109,14 @@ export const usePipelineActionsProvider = (resource: PipelineWithLatest) => {
         disabledTooltip: t('Insufficient permissions to create PipelineRun'),
         cta: () => {
           if (hasParams || hasResources || hasWorkspaces) {
-            launchOverlay(startPipelineModal, {
-              pipeline: resource,
-              onSubmit: handlePipelineRunSubmit,
-            });
+            loadStartPipelineModals()
+              .then(({ startPipelineModal }) => {
+                launchOverlay(startPipelineModal, {
+                  pipeline: resource,
+                  onSubmit: handlePipelineRunSubmit,
+                });
+              })
+              .catch((err) => launchErrorModal({ error: err.message }));
           } else {
             triggerPipeline(
               resource,
@@ -153,9 +154,13 @@ export const usePipelineActionsProvider = (resource: PipelineWithLatest) => {
         disabled: !canUpdatePipeline,
         disabledTooltip: t('Insufficient permissions to update Pipeline'),
         cta: () => {
-          launchOverlay(AddTriggerModal, {
-            pipeline: resource,
-          });
+          loadStartPipelineModals()
+            .then(({ AddTriggerModal }) => {
+              launchOverlay(AddTriggerModal, {
+                pipeline: resource,
+              });
+            })
+            .catch((err) => launchErrorModal({ error: err.message }));
         },
       },
       {
@@ -166,9 +171,13 @@ export const usePipelineActionsProvider = (resource: PipelineWithLatest) => {
           ? t('No triggers to remove')
           : t('Insufficient permissions to update Pipeline'),
         cta: () => {
-          launchOverlay(RemoveTriggerModal, {
-            pipeline: resource,
-          });
+          loadStartPipelineModals()
+            .then(({ RemoveTriggerModal }) => {
+              launchOverlay(RemoveTriggerModal, {
+                pipeline: resource,
+              });
+            })
+            .catch((err) => launchErrorModal({ error: err.message }));
         },
       },
       {

@@ -15,11 +15,14 @@ import {
 import Status from '../../../components/status/Status';
 import { PipelineRunModel } from '../../../models';
 import { resourcePathFromModel } from '../../../components/utils/utils';
-import { startPipelineModal } from '../../../components/start-pipeline';
+import { useErrorModal } from '../../../components/modals/error-modal';
 import { PipelineKind, PipelineRunKind } from '../../../types';
 import BuildDecoratorBubble from '../BuildDecoratorBubble';
 import PipelineBuildDecoratorTooltip from './PipelineBuildDecoratorTooltip';
 import { t } from '../../utils/common-utils';
+
+const loadStartPipelineModals = () =>
+  import('../../../components/start-pipeline');
 
 type PipelineRunDecoratorProps = {
   pipeline: PipelineKind;
@@ -42,6 +45,7 @@ export const ConnectedPipelineRunDecorator: FC<
 > = ({ pipeline, pipelineRuns, radius, x, y, impersonate }) => {
   const ref = useRef();
   const launchOverlay = useOverlay();
+  const launchErrorModal = useErrorModal();
 
   const { latestPipelineRun, status } =
     getLatestPipelineRunStatus(pipelineRuns);
@@ -95,9 +99,13 @@ export const ConnectedPipelineRunDecorator: FC<
     let onClick = null;
     if (canStartPipeline) {
       onClick = () => {
-        launchOverlay(startPipelineModal, {
-          pipeline,
-        });
+        loadStartPipelineModals()
+          .then(({ startPipelineModal }) => {
+            launchOverlay(startPipelineModal, {
+              pipeline,
+            });
+          })
+          .catch((err) => launchErrorModal({ error: err.message }));
       };
     }
 

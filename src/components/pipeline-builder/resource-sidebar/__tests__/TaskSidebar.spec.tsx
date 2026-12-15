@@ -136,6 +136,9 @@ describe('ResourceSidebar', () => {
       false,
     );
 
+    fireEvent.change(input, { target: { value: '   ' } });
+    expect(mockSetFieldValue).toHaveBeenLastCalledWith(field, undefined, false);
+
     fireEvent.change(input, { target: { value: '' } });
     expect(mockSetFieldValue).toHaveBeenLastCalledWith(field, undefined, false);
     expect(defaultProps.onRenameTask).not.toHaveBeenCalled();

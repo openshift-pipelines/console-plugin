@@ -46,7 +46,7 @@ describe('DynamicResourceLinkList', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('should render PipelineResourceRef by default', () => {
+  it.each([undefined, '   '])('uses qualifier for %p', (displayName) => {
     renderWithRouter(
       <DynamicResourceLinkList
         namespace="test-ns"
@@ -55,6 +55,7 @@ describe('DynamicResourceLinkList', () => {
             resourceKind: 'Task',
             name: 'example-task',
             qualifier: 'my-task',
+            displayName,
           },
         ]}
       />,

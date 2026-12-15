@@ -56,6 +56,61 @@ describe('Pipeline Visualization', () => {
     );
   });
 
+  it('uses task names for blank graph labels and their widths', () => {
+    const graph = (displayName?: string) =>
+      getGraphDataModel(
+        {
+          apiVersion: 'tekton.dev/v1',
+          kind: 'Pipeline',
+          metadata: { name: 'example' },
+          spec: {
+            tasks: [{ name: 'clone', displayName }],
+            finally: [{ name: 'cleanup', displayName }],
+          },
+        },
+        undefined,
+        [],
+        [],
+      ).nodes;
+
+    const defaults = graph();
+    const blank = graph('   ');
+    for (const id of ['clone', 'cleanup']) {
+      expect(blank.find((node) => node.id === id)).toMatchObject({
+        label: id,
+        width: defaults.find((node) => node.id === id).width,
+      });
+    }
+  });
+
+  it('keeps finally tasks in declaration order and uses the widest label', () => {
+    const pipeline: PipelineKind = {
+      apiVersion: 'tekton.dev/v1',
+      kind: 'Pipeline',
+      metadata: { name: 'example' },
+      spec: {
+        tasks: [{ name: 'build' }],
+        finally: [
+          { name: 'log', displayName: 'Publish the complete build log' },
+          { name: 'cleanup' },
+        ],
+      },
+    };
+    const { nodes } = getGraphDataModel(pipeline, undefined, [], []);
+    expect(nodes.find((node) => node.group)?.children).toEqual([
+      'log',
+      'cleanup',
+    ]);
+    const log = nodes.find((node) => node.id === 'log');
+    const cleanup = nodes.find((node) => node.id === 'cleanup');
+    expect(cleanup.width).toEqual(log.width);
+    pipeline.spec.finally = [{ name: 'cleanup' }];
+    const single = getGraphDataModel(pipeline, undefined, [], []);
+    expect(cleanup.width).toBeGreaterThan(
+      single.nodes.find((node) => node.id === 'cleanup').width,
+    );
+  });
+
   it('uses the task identifier in the PipelineRun logs link', async () => {
     // jsdom has no measured SVG viewport for the topology visibility check.
     jest
@@ -103,14 +158,19 @@ describe('Pipeline Visualization', () => {
     );
   });
 
-  it.each([false, true])(
-    'renders the display name in the Builder with isFinallyTask=%s',
-    (isFinallyTask) => {
+  it.each([
+    [false, 'Clone source', 'Clone source'],
+    [true, 'Clone source', 'Clone source'],
+    [false, '   ', 'clone'],
+    [true, '   ', 'clone'],
+  ] as const)(
+    'renders the Builder label with isFinallyTask=%s and displayName="%s"',
+    (isFinallyTask, displayName, expected) => {
       render(
         <svg>
           <SVGDefsProvider>
             <PipelineVisualizationTask
-              task={{ name: 'clone', displayName: 'Clone source' }}
+              task={{ name: 'clone', displayName }}
               namespace="default"
               disableTooltip
               width={120}
@@ -121,7 +181,7 @@ describe('Pipeline Visualization', () => {
         </svg>,
       );
 
-      expect(screen.getByText('Clone source')).toBeTruthy();
+      expect(screen.getByText(expected)).toBeTruthy();
     },
   );
 

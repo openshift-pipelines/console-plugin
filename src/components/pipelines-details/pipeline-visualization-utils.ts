@@ -379,6 +379,9 @@ export const getTaskWhenStatus = (task: PipelineTaskWithStatus): WhenStatus => {
   return getWhenStatus(task.status?.reason);
 };
 
+const getTaskLabel = (displayName: string | undefined, name: string): string =>
+  displayName?.trim() ? displayName : name;
+
 export const getGraphDataModel = (
   pipeline: PipelineKind,
   pipelineRun: PipelineRunKind = {
@@ -410,7 +413,7 @@ export const getGraphDataModel = (
   const nodes = [];
   const maxWidthForLevel = {};
   dag.topologicalSort((v: Vertex) => {
-    const label = v.data.displayName || v.name;
+    const label = getTaskLabel(v.data.displayName, v.name);
     maxWidthForLevel[v.level] = Math.max(
       maxWidthForLevel[v.level] || 0,
       getTextWidth(label),
@@ -504,7 +507,7 @@ export const getGraphDataModel = (
     nodes.push(
       createPipelineTaskNode(getNodeType(taskKind), {
         id: vertex.name,
-        label: task.displayName || vertex.name,
+        label: getTaskLabel(task.displayName, vertex.name),
         width:
           maxWidthForLevel[vertex.level] +
           NODE_PADDING * 2 +
@@ -530,10 +533,12 @@ export const getGraphDataModel = (
 
   const maxFinallyNodeWidth = finallyTaskList.reduce(
     (maxWidth, task: PipelineTask) =>
-      Math.max(maxWidth, getTextWidth(task.displayName || task.name)),
+      Math.max(
+        maxWidth,
+        getTextWidth(getTaskLabel(task.displayName, task.name)),
+      ),
     0,
   );
-  finallyTaskList.sort((a, b) => b.name.length - a.name.length);
   const finallyNodes = finallyTaskList.map((fTask) => {
     const isTaskSkipped = pipelineRun?.status?.skippedTasks?.some(
       (t) => t.name === fTask.name,
@@ -541,7 +546,7 @@ export const getGraphDataModel = (
 
     return createPipelineTaskNode(NodeType.FINALLY_NODE, {
       id: fTask.name,
-      label: fTask.displayName || fTask.name,
+      label: getTaskLabel(fTask.displayName, fTask.name),
       width:
         maxFinallyNodeWidth +
         NODE_PADDING * 2 +

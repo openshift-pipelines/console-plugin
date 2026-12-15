@@ -153,7 +153,9 @@ const TaskComponent: FC<TaskProps> = ({
   );
   const showStatusState: boolean = isPipelineRun && !!status && !!status.reason;
   const taskName = name || _.get(task, ['metadata', 'name'], '');
-  const visualName = pipelineTask.displayName || taskName;
+  const visualName = pipelineTask.displayName?.trim()
+    ? pipelineTask.displayName
+    : taskName;
   const nameRef = useRef();
   const pillRef = useRef();
   const path = pipelineRunName

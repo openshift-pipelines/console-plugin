@@ -61,7 +61,7 @@ const DynamicResourceLinkList: FC<DynamicResourceLinkListProps> = ({
                 namespace: namespaceForTask,
                 resourceApiVersion = '',
               }) => {
-                const label = displayName || qualifier;
+                const label = displayName?.trim() ? displayName : qualifier;
                 const linkName =
                   label && label !== name ? `${label} (${name})` : label;
                 const model = getResourceModelFromTaskKind(resourceKind);

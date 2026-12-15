@@ -148,7 +148,11 @@ const ResourceSidebar: FC<ResourceSidebarProps> = (props) => {
             value={thisTask.displayName ?? ''}
             placeholder={thisTask.name}
             onChange={(_event, value) => {
-              setFieldValue(displayNameField, value || undefined, false);
+              setFieldValue(
+                displayNameField,
+                value.trim() ? value : undefined,
+                false,
+              );
             }}
           />
         </FormGroup>

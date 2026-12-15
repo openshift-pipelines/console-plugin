@@ -75,7 +75,10 @@ describe('DynamicResourceLinkList', () => {
     );
   });
 
-  it('uses a PipelineTask display name while retaining the referenced resource', () => {
+  it.each([
+    ['Clone source', 'Clone source (git-clone)'],
+    ['Clone $(params.source)', 'clone (git-clone)'],
+  ])('links to the referenced resource for %s', (displayName, expected) => {
     const PipelineTaskLinks = () => {
       const { taskLinks } = getPipelineTaskLinks({
         apiVersion: 'tekton.dev/v1',
@@ -85,7 +88,7 @@ describe('DynamicResourceLinkList', () => {
           tasks: [
             {
               name: 'clone',
-              displayName: 'Clone source',
+              displayName,
               taskRef: { kind: 'Task', name: 'git-clone' },
             },
           ],
@@ -99,7 +102,7 @@ describe('DynamicResourceLinkList', () => {
     expect(mockPipelineResourceRef).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceName: 'git-clone',
-        displayName: 'Clone source (git-clone)',
+        displayName: expected,
       }),
     );
   });

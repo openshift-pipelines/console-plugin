@@ -83,6 +83,59 @@ describe('Pipeline Visualization', () => {
     }
   });
 
+  it('uses resolved labels only for unambiguous child references', () => {
+    const pipeline: PipelineKind = {
+      ...mockPipelinesJSON[2],
+      spec: {
+        tasks: [{ name: 'build', displayName: 'Build $(params.target)' }],
+        finally: [
+          { name: 'report', displayName: 'Report $(tasks.build.results.tag)' },
+          { name: 'constructor' },
+        ],
+      },
+    };
+    const ref = { apiVersion: 'tekton.dev/v1', kind: 'TaskRun' };
+    const run: PipelineRunKind = {
+      apiVersion: 'tekton.dev/v1',
+      kind: 'PipelineRun',
+      metadata: {},
+      spec: {},
+      status: {
+        pipelineSpec: pipeline.spec,
+        childReferences: [
+          {
+            ...ref,
+            name: 'run-report',
+            pipelineTaskName: 'report',
+            displayName: 'Report v1',
+          },
+          {
+            ...ref,
+            name: 'run-build',
+            pipelineTaskName: 'build',
+            displayName: 'Build dev',
+          },
+        ],
+      },
+    };
+    const label = (id: string, pipelineRun?: PipelineRunKind) =>
+      getGraphDataModel(pipeline, pipelineRun, [], []).nodes.find(
+        (node) => node.id === id,
+      )?.label;
+    expect(label('build')).toBe('build');
+    expect(label('report')).toBe('report');
+    expect(label('constructor')).toBe('constructor');
+    expect(label('build', run)).toBe('Build dev');
+    expect(label('report', run)).toBe('Report v1');
+    run.status.childReferences.push({
+      ...ref,
+      name: 'run-build-2',
+      pipelineTaskName: 'build',
+      displayName: 'Build prod',
+    });
+    expect(label('build', run)).toBe('build');
+  });
+
   it('keeps finally tasks in declaration order and uses the widest label', () => {
     const pipeline: PipelineKind = {
       apiVersion: 'tekton.dev/v1',
@@ -163,6 +216,8 @@ describe('Pipeline Visualization', () => {
     [true, 'Clone source', 'Clone source'],
     [false, '   ', 'clone'],
     [true, '   ', 'clone'],
+    [false, 'Clone $(params.url)', 'clone'],
+    [true, 'Cleanup $(context.pipeline.name)', 'clone'],
   ] as const)(
     'renders the Builder label with isFinallyTask=%s and displayName="%s"',
     (isFinallyTask, displayName, expected) => {

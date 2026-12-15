@@ -8,7 +8,10 @@ import {
   TektonParam,
 } from '../../types';
 import { groupVersionFor } from '../utils/k8s-utils';
-import { getSafeTaskResourceKind } from '../utils/pipeline-augment';
+import {
+  getSafeTaskResourceKind,
+  getPipelineTaskDisplayName,
+} from '../utils/pipeline-augment';
 
 type PipelineTaskLinks = {
   pipelineLinks: ResourceModelLink[];
@@ -44,7 +47,7 @@ export const getPipelineTaskLinks = (
     return tasks?.map((task) => {
       const taskLinkText = {
         qualifier: task.name,
-        displayName: task.displayName,
+        displayName: getPipelineTaskDisplayName(task.displayName),
       };
       if (task.taskRef) {
         if (task.taskRef.resolver === 'cluster') {

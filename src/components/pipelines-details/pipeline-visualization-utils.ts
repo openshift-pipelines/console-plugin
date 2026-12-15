@@ -12,6 +12,7 @@ import {
   getSpacerNodes,
 } from '@patternfly/react-topology';
 import * as _ from 'lodash';
+import { getPipelineTaskDisplayName } from '../utils/pipeline-augment';
 import {
   PipelineKind,
   PipelineRunKind,
@@ -379,9 +380,6 @@ export const getTaskWhenStatus = (task: PipelineTaskWithStatus): WhenStatus => {
   return getWhenStatus(task.status?.reason);
 };
 
-const getTaskLabel = (displayName: string | undefined, name: string): string =>
-  displayName?.trim() ? displayName : name;
-
 export const getGraphDataModel = (
   pipeline: PipelineKind,
   pipelineRun: PipelineRunKind = {
@@ -400,6 +398,24 @@ export const getGraphDataModel = (
   if (!pipeline) {
     return null;
   }
+
+  const referencesByTask = _.groupBy(
+    pipelineRun?.status?.childReferences,
+    'pipelineTaskName',
+  );
+  const getTaskLabel = (
+    displayName: string | undefined,
+    name: string,
+  ): string => {
+    const refs = referencesByTask[name];
+    const resolved =
+      Array.isArray(refs) && refs.length === 1 ? refs[0].displayName : undefined;
+    return (
+      getPipelineTaskDisplayName(resolved) ||
+      getPipelineTaskDisplayName(displayName) ||
+      name
+    );
+  };
 
   const taskList = _.flatten(
     getPipelineTasks(pipeline, pipelineRun, taskRuns, childPipelineRuns),

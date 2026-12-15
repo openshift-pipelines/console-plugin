@@ -17,7 +17,10 @@ import { PipelineVisualizationStepList } from './PipelineVisualizationStepList';
 import { StatusIcon } from './StatusIcon';
 
 import './PipelineVisualizationTask.scss';
-import { getRunStatusColor } from '../utils/pipeline-augment';
+import {
+  getRunStatusColor,
+  getPipelineTaskDisplayName,
+} from '../utils/pipeline-augment';
 import { t } from '../utils/common-utils';
 import {
   ComputedStatus,
@@ -153,9 +156,8 @@ const TaskComponent: FC<TaskProps> = ({
   );
   const showStatusState: boolean = isPipelineRun && !!status && !!status.reason;
   const taskName = name || _.get(task, ['metadata', 'name'], '');
-  const visualName = pipelineTask.displayName?.trim()
-    ? pipelineTask.displayName
-    : taskName;
+  const visualName =
+    getPipelineTaskDisplayName(pipelineTask.displayName) || taskName;
   const nameRef = useRef();
   const pillRef = useRef();
   const path = pipelineRunName

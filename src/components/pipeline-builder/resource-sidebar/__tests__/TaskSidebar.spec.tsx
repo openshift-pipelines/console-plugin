@@ -136,6 +136,10 @@ describe('ResourceSidebar', () => {
       false,
     );
 
+    const template = 'Fetch $(params.source)';
+    fireEvent.change(input, { target: { value: template } });
+    expect(mockSetFieldValue).toHaveBeenLastCalledWith(field, template, false);
+
     fireEvent.change(input, { target: { value: '   ' } });
     expect(mockSetFieldValue).toHaveBeenLastCalledWith(field, undefined, false);
 

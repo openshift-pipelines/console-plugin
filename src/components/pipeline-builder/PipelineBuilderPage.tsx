@@ -51,6 +51,8 @@ const PipelineBuilderPage: FC<PipelineBuilderPageProps> = (props) => {
       clusterResolverTasks: [],
       namespacedTasks: [],
       namespacedPipelines: [],
+      otherNamespacedTasks: [],
+      otherNamespacedPipelines: [],
       tasksLoaded: false,
     },
   };

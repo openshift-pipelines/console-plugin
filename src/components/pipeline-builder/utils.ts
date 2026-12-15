@@ -133,8 +133,12 @@ export const findTask = (
   };
 
   if (task?.pipelineRef) {
-    const { tasksLoaded, clusterResolverPipelines, namespacedPipelines } =
-      resourceTasks ?? {};
+    const {
+      tasksLoaded,
+      clusterResolverPipelines,
+      namespacedPipelines,
+      otherNamespacedPipelines,
+    } = resourceTasks ?? {};
     if (!tasksLoaded || !clusterResolverPipelines || !namespacedPipelines) {
       return null;
     }
@@ -158,13 +162,18 @@ export const findTask = (
 
     return (
       namespacedPipelines?.find(isMatch) ||
+      otherNamespacedPipelines?.find(isMatch) ||
       clusterResolverPipelines?.find(isMatch)
     );
   }
 
   if (task?.taskRef) {
-    const { tasksLoaded, clusterResolverTasks, namespacedTasks } =
-      resourceTasks ?? {};
+    const {
+      tasksLoaded,
+      clusterResolverTasks,
+      namespacedTasks,
+      otherNamespacedTasks,
+    } = resourceTasks ?? {};
     if (!tasksLoaded || !clusterResolverTasks || !namespacedTasks) {
       return null;
     }
@@ -183,7 +192,9 @@ export const findTask = (
     }
 
     return (
-      namespacedTasks?.find(isMatch) || clusterResolverTasks?.find(isMatch)
+      namespacedTasks?.find(isMatch) ||
+      otherNamespacedTasks?.find(isMatch) ||
+      clusterResolverTasks?.find(isMatch)
     );
   }
 

@@ -9,6 +9,7 @@ import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   getGroupVersionKindForModel,
+  useAccessReview,
   useK8sWatchResource,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { LazyActionMenu } from '@openshift-console/dynamic-plugin-sdk-internal';
@@ -22,7 +23,7 @@ import PipelineDetails from './PipelineDetails';
 import { PipelineKind } from '../../types';
 import { getReferenceForModel } from '../pipelines-overview/utils';
 import PipelineParamatersTab from './PipelineParamatersTab';
-import { ErrorPage404 } from '../common/error';
+import { AccessDenied, ErrorPage404 } from '../common/error';
 import { isPipelineInPipeline } from '../utils/pipeline-utils';
 import { AutomationIcon as PipelineInPipelineIcon } from '@patternfly/react-icons';
 
@@ -35,6 +36,19 @@ const PipelineDetailsPage = () => {
     namespace,
     name,
   });
+
+  // The watch above reads the collection, so `list`/`watch` alone can supply
+  // the Pipeline even when its named GET is 403. Authorize on `get` by name.
+  const [canGetPipeline, canGetPipelineLoading] = useAccessReview({
+    group: PipelineModel.apiGroup,
+    resource: PipelineModel.plural,
+    namespace,
+    name,
+    verb: 'get',
+  });
+
+  const isForbidden =
+    loadError?.code === 403 || loadError?.response?.status === 403;
 
   const resourceTitleFunc = useMemo(() => {
     return (
@@ -61,6 +75,12 @@ const PipelineDetailsPage = () => {
     );
   }, []);
 
+  if (canGetPipelineLoading) {
+    return <LoadingBox />;
+  }
+  if (!canGetPipeline || isForbidden) {
+    return <AccessDenied />;
+  }
   if (!loaded) {
     return loadError ? <ErrorPage404 /> : <LoadingBox />;
   }

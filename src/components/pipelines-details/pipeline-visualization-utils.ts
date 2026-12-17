@@ -12,6 +12,7 @@ import {
   getSpacerNodes,
 } from '@patternfly/react-topology';
 import * as _ from 'lodash';
+import { getPipelineTaskDisplayName } from '../utils/pipeline-augment';
 import {
   PipelineKind,
   PipelineRunKind,
@@ -398,6 +399,24 @@ export const getGraphDataModel = (
     return null;
   }
 
+  const referencesByTask = _.groupBy(
+    pipelineRun?.status?.childReferences,
+    'pipelineTaskName',
+  );
+  const getTaskLabel = (
+    displayName: string | undefined,
+    name: string,
+  ): string => {
+    const refs = referencesByTask[name];
+    const resolved =
+      Array.isArray(refs) && refs.length === 1 ? refs[0].displayName : undefined;
+    return (
+      getPipelineTaskDisplayName(resolved) ||
+      getPipelineTaskDisplayName(displayName) ||
+      name
+    );
+  };
+
   const taskList = _.flatten(
     getPipelineTasks(pipeline, pipelineRun, taskRuns, childPipelineRuns),
   );
@@ -410,14 +429,11 @@ export const getGraphDataModel = (
   const nodes = [];
   const maxWidthForLevel = {};
   dag.topologicalSort((v: Vertex) => {
-    if (!maxWidthForLevel[v.level]) {
-      maxWidthForLevel[v.level] = getTextWidth(v.name);
-    } else {
-      maxWidthForLevel[v.level] = Math.max(
-        maxWidthForLevel[v.level],
-        getTextWidth(v.name),
-      );
-    }
+    const label = getTaskLabel(v.data.displayName, v.name);
+    maxWidthForLevel[v.level] = Math.max(
+      maxWidthForLevel[v.level] || 0,
+      getTextWidth(label),
+    );
   });
   dag.topologicalSort((vertex: Vertex) => {
     const runAfterTasks = [];
@@ -507,7 +523,7 @@ export const getGraphDataModel = (
     nodes.push(
       createPipelineTaskNode(getNodeType(taskKind), {
         id: vertex.name,
-        label: vertex.name,
+        label: getTaskLabel(task.displayName, vertex.name),
         width:
           maxWidthForLevel[vertex.level] +
           NODE_PADDING * 2 +
@@ -531,9 +547,14 @@ export const getGraphDataModel = (
     true,
   );
 
-  const maxFinallyNodeName =
-    finallyTaskList.sort((a, b) => b.name.length - a.name.length)[0]?.name ||
-    '';
+  const maxFinallyNodeWidth = finallyTaskList.reduce(
+    (maxWidth, task: PipelineTask) =>
+      Math.max(
+        maxWidth,
+        getTextWidth(getTaskLabel(task.displayName, task.name)),
+      ),
+    0,
+  );
   const finallyNodes = finallyTaskList.map((fTask) => {
     const isTaskSkipped = pipelineRun?.status?.skippedTasks?.some(
       (t) => t.name === fTask.name,
@@ -541,9 +562,9 @@ export const getGraphDataModel = (
 
     return createPipelineTaskNode(NodeType.FINALLY_NODE, {
       id: fTask.name,
-      label: fTask.name,
+      label: getTaskLabel(fTask.displayName, fTask.name),
       width:
-        getTextWidth(maxFinallyNodeName) +
+        maxFinallyNodeWidth +
         NODE_PADDING * 2 +
         DEFAULT_FINALLLY_GROUP_PADDING * 2,
       height: DEFAULT_NODE_HEIGHT,

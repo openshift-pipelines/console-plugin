@@ -215,7 +215,7 @@ const ApprovalTaskNode: FC<ApprovalTaskNodeProps> = ({
   const taskComponent: JSX.Element = (
     <ApprovalTaskComponent
       pipelineRunName={pipelineRun?.metadata?.name}
-      name={task.name || ''}
+      name={element.getLabel() || ''}
       task={task.taskSpec && { data: { spec: task.taskSpec } }}
       namespace={pipeline?.metadata?.namespace}
       status={approvalStatus}

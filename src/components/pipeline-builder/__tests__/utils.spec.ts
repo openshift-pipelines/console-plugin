@@ -16,6 +16,8 @@ import {
   PipelineBuilderTaskBase,
 } from '../types';
 import {
+  convertBuilderFormToPipeline,
+  convertPipelineToBuilderForm,
   convertResourceToTask,
   filterOptionalTaskParams,
   findTask,
@@ -33,6 +35,47 @@ import {
   externalTask,
   externalTaskWithVarietyParams,
 } from './validation-utils-data';
+
+describe('Pipeline Builder conversion', () => {
+  it('preserves display names and task identifiers when saving the form', () => {
+    const pipeline: PipelineKind = {
+      apiVersion: 'tekton.dev/v1',
+      kind: 'Pipeline',
+      metadata: { name: 'example', namespace: 'default' },
+      spec: {
+        tasks: [
+          { name: 'clone', displayName: 'Clone source' },
+          { name: 'build', runAfter: ['clone'] },
+        ],
+        finally: [{ name: 'cleanup', displayName: 'Clean up' }],
+      },
+    };
+
+    const form = convertPipelineToBuilderForm(pipeline);
+    expect(form.tasks[0].displayName).toBe('Clone source');
+    expect(form.finallyTasks[0].displayName).toBe('Clean up');
+
+    const savedPipeline = convertBuilderFormToPipeline(
+      {
+        ...form,
+        tasks: [
+          { ...form.tasks[0], displayName: 'Fetch source' },
+          form.tasks[1],
+        ],
+      },
+      'default',
+      pipeline,
+    );
+
+    expect(savedPipeline.spec.tasks).toEqual([
+      { name: 'clone', displayName: 'Fetch source' },
+      { name: 'build', runAfter: ['clone'] },
+    ]);
+    expect(savedPipeline.spec.finally).toEqual([
+      { name: 'cleanup', displayName: 'Clean up' },
+    ]);
+  });
+});
 
 describe('findTaskFromFormikData / findTask', () => {
   const createFormValues = (

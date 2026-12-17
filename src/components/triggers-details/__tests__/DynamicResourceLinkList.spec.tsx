@@ -3,6 +3,7 @@ import { configure, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DynamicResourceLinkList from '../DynamicResourceLinkList';
 import { PipelineModel, TaskModel } from '../../../models';
+import { getPipelineTaskLinks } from '../../pipelines-details/utils';
 
 configure({ testIdAttribute: 'data-test' });
 
@@ -45,7 +46,7 @@ describe('DynamicResourceLinkList', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('should render PipelineResourceRef by default', () => {
+  it.each([undefined, '   '])('uses qualifier for %p', (displayName) => {
     renderWithRouter(
       <DynamicResourceLinkList
         namespace="test-ns"
@@ -54,6 +55,7 @@ describe('DynamicResourceLinkList', () => {
             resourceKind: 'Task',
             name: 'example-task',
             qualifier: 'my-task',
+            displayName,
           },
         ]}
       />,
@@ -69,6 +71,38 @@ describe('DynamicResourceLinkList', () => {
         namespace: 'test-ns',
         disableLink: false,
         resourceApiVersion: '',
+      }),
+    );
+  });
+
+  it.each([
+    ['Clone source', 'Clone source (git-clone)'],
+    ['Clone $(params.source)', 'clone (git-clone)'],
+  ])('links to the referenced resource for %s', (displayName, expected) => {
+    const PipelineTaskLinks = () => {
+      const { taskLinks } = getPipelineTaskLinks({
+        apiVersion: 'tekton.dev/v1',
+        kind: 'Pipeline',
+        metadata: { name: 'example', namespace: 'test-ns' },
+        spec: {
+          tasks: [
+            {
+              name: 'clone',
+              displayName,
+              taskRef: { kind: 'Task', name: 'git-clone' },
+            },
+          ],
+        },
+      });
+      return <DynamicResourceLinkList namespace="test-ns" links={taskLinks} />;
+    };
+
+    renderWithRouter(<PipelineTaskLinks />);
+
+    expect(mockPipelineResourceRef).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceName: 'git-clone',
+        displayName: expected,
       }),
     );
   });

@@ -212,15 +212,16 @@ describe('Pipeline Visualization', () => {
   });
 
   it.each([
-    [false, 'Clone source', 'Clone source'],
-    [true, 'Clone source', 'Clone source'],
-    [false, '   ', 'clone'],
-    [true, '   ', 'clone'],
-    [false, 'Clone $(params.url)', 'clone'],
-    [true, 'Cleanup $(context.pipeline.name)', 'clone'],
+    ['Clone source', 'Clone source'],
+    ['   ', 'clone'],
+    ['Clone $(params.url)', 'clone'],
+    ['Cleanup $(context.pipeline.name)', 'clone'],
+    ['Workspace $(workspaces.shared.bound)', 'clone'],
+    ['Build $(param.target)', 'clone'],
+    ['Build $(Params.target)', 'clone'],
   ] as const)(
-    'renders the Builder label with isFinallyTask=%s and displayName="%s"',
-    (isFinallyTask, displayName, expected) => {
+    'renders displayName="%s" as "%s" in the Builder',
+    (displayName, expected) => {
       render(
         <svg>
           <SVGDefsProvider>
@@ -230,7 +231,6 @@ describe('Pipeline Visualization', () => {
               disableTooltip
               width={120}
               height={32}
-              isFinallyTask={isFinallyTask}
             />
           </SVGDefsProvider>
         </svg>,

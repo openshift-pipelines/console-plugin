@@ -314,8 +314,7 @@ export const getTaskName = (task: TaskKind): string => {
 export const getPipelineTaskDisplayName = (
   displayName?: string,
 ): string | undefined =>
-  displayName?.trim() &&
-  !/\$\((?:params|tasks|context)(?:\.|\[)[^)]+\)/.test(displayName)
+  displayName?.trim() && !/\$\(\s*[a-zA-Z]/.test(displayName)
     ? displayName
     : undefined;
 

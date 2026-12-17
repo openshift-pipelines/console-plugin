@@ -62,6 +62,11 @@ jest.mock('../../details-page/DetailsPage', () => ({
       {breadcrumbs[0]}
       <span>{breadcrumbs[1].name}</span>
       {customActionMenu({}, obj)}
+      {pages.map((page) => (
+        <span key={page.href} data-testid={`tab-${page.href || 'details'}`}>
+          {page.name}
+        </span>
+      ))}
       {pages[0].component({ obj })}
       {children}
     </div>
@@ -126,6 +131,8 @@ describe('ClusterQueueDetailsPage', () => {
     expect(screen.getByText('ClusterQueue details')).toBeTruthy();
     expect(screen.getByText('Actions')).toBeTruthy();
     expect(screen.getAllByText('Ready')).toHaveLength(2);
+    expect(screen.getByTestId('tab-details')).toBeTruthy();
+    expect(screen.getByTestId('tab-yaml')).toBeTruthy();
     expect(useGetClusterQueueMock).toHaveBeenCalledWith('shared-cq', true);
   });
 

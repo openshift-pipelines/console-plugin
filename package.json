@@ -156,6 +156,7 @@
       "pipelineBuilder": "./components/pipeline-builder",
       "clusterQueueBuilder": "./components/clusterqueues",
       "clusterQueueDetails": "./components/clusterqueue-details",
+      "localQueueDetails": "./components/localqueues",
       "catalog": "./components/catalog",
       "taskDetails": "./components/tasks",
       "pacComponent": "./components/pac/",

@@ -26,13 +26,17 @@ export interface TaskRunDetailsStatusProps {
   taskRun: TaskRunKind;
 }
 
-const TaskRunDetailsStatus: FC<TaskRunDetailsStatusProps> = ({
-  taskRun,
-}) => {
+const TaskRunDetailsStatus: FC<TaskRunDetailsStatusProps> = ({ taskRun }) => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
-  const {isResourceManagedByKueue} = useMultiClusterProxyService({ labels: taskRun?.metadata?.labels });
+  const { isResourceManagedByKueue } = useMultiClusterProxyService({
+    labels: taskRun?.metadata?.labels,
+  });
   const pipelineRunName =
     taskRun.metadata?.labels?.[TektonResourceLabel.pipelinerun];
+
+  if (!taskRun) {
+    return null;
+  }
 
   return (
     <DescriptionList>
@@ -51,8 +55,8 @@ const TaskRunDetailsStatus: FC<TaskRunDetailsStatusProps> = ({
           <DescriptionListDescription>
             <ResourceLink
               kind={getReferenceForModel(PipelineRunModel)}
-              name={taskRun.metadata.labels[TektonResourceLabel.pipelinerun]}
-              namespace={taskRun.metadata.namespace}
+              name={taskRun.metadata?.labels[TektonResourceLabel.pipelinerun]}
+              namespace={taskRun.metadata?.namespace}
             />
           </DescriptionListDescription>
         </DescriptionListGroup>
@@ -60,7 +64,7 @@ const TaskRunDetailsStatus: FC<TaskRunDetailsStatusProps> = ({
       <DescriptionListGroup>
         <DescriptionListTerm>{t('Started')}</DescriptionListTerm>
         <DescriptionListDescription>
-          <Timestamp timestamp={taskRun?.status?.startTime} />
+          <Timestamp timestamp={taskRun.status?.startTime} />
         </DescriptionListDescription>
       </DescriptionListGroup>
       <DescriptionListGroup>
@@ -75,22 +79,22 @@ const TaskRunDetailsStatus: FC<TaskRunDetailsStatusProps> = ({
         isResourceManagedByKueue={isResourceManagedByKueue}
         pipelineRunName={pipelineRunName}
       />
-      {taskRun?.status?.podName && (
+      {taskRun.status?.podName && (
         <DescriptionListGroup data-test="pod">
           <DescriptionListTerm>{t('Pod')}</DescriptionListTerm>
           <DescriptionListDescription>
             <ResourceLink
               kind={PodModel.kind}
-              name={taskRun.status.podName}
-              namespace={taskRun.metadata.namespace}
+              name={taskRun.status?.podName}
+              namespace={taskRun.metadata?.namespace}
             />
           </DescriptionListDescription>
         </DescriptionListGroup>
       )}
       <WorkspaceResourceLinkList
-        workspaces={taskRun.spec.workspaces}
-        namespace={taskRun.metadata.namespace}
-        ownerResourceName={taskRun.metadata.name}
+        workspaces={taskRun.spec?.workspaces}
+        namespace={taskRun.metadata?.namespace}
+        ownerResourceName={taskRun.metadata?.name}
         ownerResourceKind={taskRun.kind}
       />
     </DescriptionList>

@@ -11,10 +11,13 @@ export interface TaskRunDetailsSectionProps {
   taskRun: TaskRunKind;
 }
 
-const TaskRunDetailsSection: FC<TaskRunDetailsSectionProps> = ({
-  taskRun,
-}) => {
+const TaskRunDetailsSection: FC<TaskRunDetailsSectionProps> = ({ taskRun }) => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
+
+  if (!taskRun) {
+    return null;
+  }
+
   return (
     <>
       <Title headingLevel="h2" className="pf-v6-u-mb-md">

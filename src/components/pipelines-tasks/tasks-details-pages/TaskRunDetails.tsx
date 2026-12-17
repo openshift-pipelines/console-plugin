@@ -15,6 +15,10 @@ export interface TaskRunDetailsProps {
 const TaskRunDetails: FC<TaskRunDetailsProps> = ({ obj: taskRun }) => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
 
+  if (!taskRun) {
+    return null;
+  }
+
   return (
     <>
       <PageSection hasBodyWrapper={false} isFilled>

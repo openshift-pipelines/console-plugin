@@ -33,6 +33,8 @@ interface AnalysisResult {
   npmLsRaw: string;
   /** Per-major-version resolution map, e.g. {"pkg@^2.0.0": "2.5.6", "pkg@^4.0.0": "4.0.6"} */
   resolutionEntries: Record<string, string>;
+  /** Whether the generated resolution crosses a package's installed major version. */
+  crossMajorResolution: boolean;
 }
 
 interface CLIArgs {
@@ -284,21 +286,38 @@ function isVersionSatisfied(installed: string, required: string): boolean {
 
 /**
  * Find the fix version that matches the same major as the installed version.
- * Returns undefined if no same-major fix exists — never crosses major boundaries
- * because forcing e.g. 1.x → 2.x can break semver contracts of consuming packages.
+ * Returns undefined if no same-major fix exists.
  */
 function getFixForVersion(
   installed: string,
   fixedVersions: string[],
 ): string | undefined {
   const major = semver.major(installed);
-  return fixedVersions.find((fv) => semver.major(fv) === major);
+  return [...fixedVersions]
+    .filter((fv) => semver.major(fv) === major)
+    .sort(semver.rcompare)[0];
+}
+
+/**
+ * Find the highest fix in the nearest newer major. This avoids a downgrade
+ * while covering multiple fixes listed for the selected major.
+ */
+function getCrossMajorFix(
+  installed: string,
+  fixedVersions: string[],
+): string | undefined {
+  const installedMajor = semver.major(installed);
+  return [...fixedVersions]
+    .filter((fv) => semver.major(fv) > installedMajor)
+    .sort(
+      (a, b) => semver.major(a) - semver.major(b) || semver.rcompare(a, b),
+    )[0];
 }
 
 /**
  * Check if an installed version is satisfied by any of the fixed versions
  * (matched by major). If no same-major fix exists, the version is considered
- * vulnerable (needs triage — cross-major forcing breaks semver contracts).
+ * vulnerable.
  */
 function isVersionSatisfiedMulti(
   installed: string,
@@ -312,11 +331,13 @@ function isVersionSatisfiedMulti(
 /**
  * Build resolution entries for all vulnerable installed versions.
  * Groups versions by major and checks ALL copies — not just the first.
- * Generates exact-version pinned entries ("pkg@X.Y.Z") for each vulnerable
- * version. Also discovers historical version descriptors from existing
+ * Uses a package-wide resolution when all copies need the same fix; otherwise
+ * generates exact-version entries for each vulnerable version. Also discovers
+ * historical version descriptors from existing
  * resolutions in package.json so that versions remapped by old resolutions
  * (no longer visible in node_modules) still get entries.
- * Skips majors with no same-major fix (those become triage-needed).
+ * Where no same-major fix exists, pins the highest listed fix in the nearest
+ * newer major. A package with no newer fixed major is left for triage.
  */
 function buildResolutionEntries(
   pkg: string,
@@ -363,7 +384,9 @@ function buildResolutionEntries(
   }
 
   for (const [, versions] of byMajor) {
-    const fix = getFixForVersion(versions[0], fixedVersions);
+    const fix =
+      getFixForVersion(versions[0], fixedVersions) ??
+      getCrossMajorFix(versions[0], fixedVersions);
     if (!fix) continue;
 
     const vulnerable = versions.filter((v) => !isVersionSatisfied(v, fix));
@@ -373,6 +396,15 @@ function buildResolutionEntries(
       entries[`${pkg}@${v}`] = fix;
     }
   }
+
+  const targets = new Set(Object.values(entries));
+  if (
+    targets.size === 1 &&
+    allVersions.every((v) => !isVersionSatisfiedMulti(v, fixedVersions))
+  ) {
+    return { [pkg]: [...targets][0] };
+  }
+
   return entries;
 }
 
@@ -389,6 +421,28 @@ function getStrandedMajors(
     installedVersions.map((v) => semver.major(v)),
   );
   return [...installedMajors].filter((m) => !fixedMajors.has(m)).sort();
+}
+
+/**
+ * Identify installed majors with neither a same-major nor a newer-major fix.
+ * They cannot be safely auto-remediated without a downgrade.
+ */
+function getUnfixableMajors(
+  installedVersions: string[],
+  fixedVersions: string[],
+): number[] {
+  const installedMajors = new Set(
+    installedVersions.map((v) => semver.major(v)),
+  );
+  return [...installedMajors]
+    .filter((major) => {
+      const representative = `${major}.0.0`;
+      return (
+        !getFixForVersion(representative, fixedVersions) &&
+        !getCrossMajorFix(representative, fixedVersions)
+      );
+    })
+    .sort();
 }
 
 // ---------------------------------------------------------------------------
@@ -428,6 +482,7 @@ function main(): void {
       yarnWhyRaw,
       npmLsRaw,
       resolutionEntries: {},
+      crossMajorResolution: false,
     };
     console.log(JSON.stringify(result, null, 2));
     return;
@@ -454,11 +509,16 @@ function main(): void {
       yarnWhyRaw,
       npmLsRaw,
       resolutionEntries: {},
+      crossMajorResolution: false,
     };
     console.log(JSON.stringify(result, null, 2));
     return;
   }
 
+  const installedVersion = currentVersion ?? installedVersions[0];
+  const selectedFix =
+    getFixForVersion(installedVersion, args.fixedVersions) ??
+    getCrossMajorFix(installedVersion, args.fixedVersions);
   const sharedWithSDK = isTransitiveSDKDep(chains);
   const versions = getAvailableVersions(args.package);
   const allFixedAvailable = args.fixedVersions.every((fv) =>
@@ -470,9 +530,10 @@ function main(): void {
   const directParents = direct
     ? []
     : getDirectParents(args.package, yarnWhyRaw);
-  const parentSuggestions = direct
-    ? []
-    : checkParentUpgrades(args.package, args.fixedVersion, directParents);
+  const parentSuggestions =
+    direct || !selectedFix
+      ? []
+      : checkParentUpgrades(args.package, selectedFix, directParents);
 
   let strategy: AnalysisResult['strategy'];
   let reason: string;
@@ -481,6 +542,9 @@ function main(): void {
     const missing = args.fixedVersions.filter((fv) => !versions.includes(fv));
     strategy = 'triage-needed';
     reason = `Fixed version(s) not published on npm: ${missing.join(', ')}`;
+  } else if (!selectedFix) {
+    strategy = 'triage-needed';
+    reason = 'No same-major or newer-major fix is available';
   } else if (direct) {
     strategy = 'direct-upgrade';
     reason = sharedWithSDK
@@ -507,29 +571,35 @@ function main(): void {
     args.fixedVersions,
   );
 
-  if (
-    strategy === 'resolution' &&
-    Object.keys(resolutionEntries).length === 0
-  ) {
-    // Surface which majors are stranded so engineers know exactly what to triage
-    const strandedMajors = getStrandedMajors(
-      installedVersions,
-      args.fixedVersions,
-    );
-    const fixedMajors = args.fixedVersions.map((fv) => semver.major(fv));
+  const strandedMajors = getStrandedMajors(
+    installedVersions,
+    args.fixedVersions,
+  );
+  const unfixableMajors = getUnfixableMajors(
+    installedVersions,
+    args.fixedVersions,
+  );
+
+  if (strategy === 'resolution' && unfixableMajors.length > 0) {
     strategy = 'triage-needed';
-    reason =
-      `No same-major fix for installed major(s) [${strandedMajors.join(
-        ', ',
-      )}] — ` +
-      `available fixes cover major(s) [${fixedMajors.join(', ')}]; ` +
-      `cross-major resolution would break semver contracts — needs manual triage`;
+    reason = `No same-major or newer-major fix for installed major(s) [${unfixableMajors.join(
+      ', ',
+    )}] — cannot safely auto-remediate without a downgrade`;
+  }
+
+  const crossMajorResolution =
+    strategy === 'resolution' && strandedMajors.length > 0;
+
+  if (crossMajorResolution) {
+    reason = `No same-major fix for installed major(s) [${strandedMajors.join(
+      ', ',
+    )}]; using a cross-major resolution; manual PR-image verification is required`;
   }
 
   const result: AnalysisResult = {
     package: args.package,
     currentVersion,
-    fixedVersion: args.fixedVersion,
+    fixedVersion: selectedFix ?? args.fixedVersion,
     isSharedWithSDK: sharedWithSDK,
     dependencyChains: chains,
     directParents,
@@ -542,6 +612,7 @@ function main(): void {
     yarnWhyRaw,
     npmLsRaw,
     resolutionEntries,
+    crossMajorResolution,
   };
 
   console.log(JSON.stringify(result, null, 2));

@@ -77,7 +77,7 @@ function applyResolutions(
 
   const existing = pj.resolutions ?? {};
   for (const key of Object.keys(existing)) {
-    if (key.startsWith(`${pkg}@`)) {
+    if (key === pkg || key.startsWith(`${pkg}@`)) {
       delete existing[key];
     }
   }
@@ -142,44 +142,60 @@ function applyDirectUpgrade(pkg: string, version: string): string {
 }
 
 function applyParentUpgrade(
-  pkg: string, // the vulnerable transitive dep, e.g. "qs"
-  fixedVersions: string[], // e.g. ["6.16.0"]
-  suggestions: string[],
-  resolutionEntries: Record<string, string>,
+  analysis: AnalysisResult,
+  fixedVersions: string[],
 ): string {
-  const target = parseParentUpgradeTarget(suggestions[0]);
+  const target = parseParentUpgradeTarget(analysis.parentUpgradeSuggestions[0]);
   if (!target) throw new Error(`...`);
 
   runCmdOrThrow('yarn', ['up', `${target.pkg}@${target.version}`]);
 
   // Re-analyze: did the transitive dep actually move to the fixed version?
-  const recheck = analyzePackage(pkg, fixedVersions);
+  const recheck = analyzePackage(analysis.package, fixedVersions);
   if (recheck.strategy !== 'already-remediated') {
     console.warn(
-      `⚠ Parent upgrade of ${target.pkg} did not fix ${pkg} — falling back to resolution`,
+      `⚠ Parent upgrade of ${target.pkg} did not fix ${analysis.package} — falling back to resolution`,
     );
-    return applyResolutions(
-      pkg,
-      recheck.resolutionEntries ?? resolutionEntries,
+    if (recheck.strategy === 'triage-needed') {
+      throw new Error(recheck.reason);
+    }
+    const entries = recheck.resolutionEntries;
+    if (Object.keys(entries).length === 0) {
+      throw new Error('Parent upgrade failed and no resolution was generated');
+    }
+    const action = applyResolutions(analysis.package, entries);
+    analysis.crossMajorResolution = Object.entries(entries).some(
+      ([descriptor, version]) => {
+        const sourceVersion =
+          descriptor === analysis.package
+            ? recheck.currentVersion ?? analysis.currentVersion
+            : descriptor.slice(descriptor.lastIndexOf('@') + 1);
+        return (
+          !sourceVersion ||
+          semver.major(sourceVersion) !== semver.major(version)
+        );
+      },
     );
+    analysis.strategy = 'resolution';
+    analysis.reason = `Parent upgrade of ${target.pkg} did not fix ${analysis.package}; using resolutions`;
+    analysis.resolutionEntries = entries;
+    return `Ran yarn up ${target.pkg}@${target.version}; ${action}`;
   }
 
   return `Ran yarn up ${target.pkg}@${target.version}`;
 }
 
-function applyStrategy(analysis: AnalysisResult): string {
+function applyStrategy(
+  analysis: AnalysisResult,
+  fixedVersions: string[],
+): string {
   switch (analysis.strategy) {
     case 'already-remediated':
       return 'No changes required (already remediated)';
     case 'direct-upgrade':
       return applyDirectUpgrade(analysis.package, analysis.fixedVersion);
     case 'parent-upgrade':
-      return applyParentUpgrade(
-        analysis.package,
-        [analysis.fixedVersion],
-        analysis.parentUpgradeSuggestions,
-        analysis.resolutionEntries,
-      );
+      return applyParentUpgrade(analysis, fixedVersions);
     case 'resolution': {
       const entries = analysis.resolutionEntries;
       if (Object.keys(entries).length === 0) {
@@ -281,7 +297,7 @@ function main(): void {
     console.log(`Strategy: ${analysis.strategy} — ${analysis.reason}`);
     let appliedAction: string;
     try {
-      appliedAction = applyStrategy(analysis);
+      appliedAction = applyStrategy(analysis, fixedVersions);
     } catch (err: any) {
       appliedAction = `ERROR: ${err.message}`;
       triageNeeded = true;
@@ -302,6 +318,7 @@ function main(): void {
       analysisPath,
       verified: null,
       verificationDetail: '',
+      crossMajorResolution: analysis.crossMajorResolution,
       yarnWhyRaw: analysis.yarnWhyRaw || yarnWhyRaw,
       npmLsRaw: analysis.npmLsRaw || npmLsRaw,
     });

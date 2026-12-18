@@ -33,6 +33,7 @@ export interface AnalysisResult {
   yarnWhyRaw: string;
   npmLsRaw: string;
   resolutionEntries: Record<string, string>;
+  crossMajorResolution: boolean;
 }
 
 export interface PackageFixResult {
@@ -45,6 +46,7 @@ export interface PackageFixResult {
   analysisPath: string;
   verified: boolean | null;
   verificationDetail: string;
+  crossMajorResolution: boolean;
   yarnWhyRaw: string;
   npmLsRaw: string;
   verifyYarnWhy?: string;

@@ -414,15 +414,17 @@ jobs:
           retention-days: 90
 
       # -----------------------------------------------------------------------
-      # Gate: fail the run if verification failed or triage is required.
+      # Gate: fail the run if triage, verification, build, or tests failed.
       # Placed last so all artifacts and the PR are always created first.
       # -----------------------------------------------------------------------
-      - name: Fail on triage or verification failure
+      - name: Fail on triage, verification, build, or test failure
         if: |
           steps.status.outputs.triage_needed == 'true' ||
-          steps.status.outputs.verification_failed == 'true'
+          steps.status.outputs.verification_failed == 'true' ||
+          steps.build.outcome == 'failure' ||
+          steps.test.outcome == 'failure'
         run: |
-          echo "Workflow failed: triage needed and/or verification failed."
+          echo "Workflow failed: triage needed, verification failed, build failed, or tests failed."
           echo "See cve-report.md in the uploaded artifacts for details."
           echo "PR: ${{ steps.pr.outputs.pr_url }}"
           exit 1

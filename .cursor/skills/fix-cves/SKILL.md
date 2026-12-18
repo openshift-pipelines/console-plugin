@@ -298,9 +298,15 @@ Merge with existing resolutions (currently: `webpack`, `@types/d3-dispatch`,
 **Resolutions are a last resort.** Only use when neither direct-upgrade nor
 parent-upgrade is possible.
 
+When the fixed version is published only in a newer major, use a cross-major
+resolution instead of marking the CVE for triage. Keep the existing dependency
+verification, clean reinstall, build, and test checks. The generated PR must
+state that manual verification with the PR image is required before approval;
+do not prescribe package-specific manual steps.
+
 #### Strategy: `triage-needed`
 
-The fixed version is not published on npm, or the SDK pins an incompatible range.
+The fixed version is not published on npm, or no resolution can be applied.
 
 **If Jira integration is available (Mode B)**, add a comment to the corresponding Jira issue:
 

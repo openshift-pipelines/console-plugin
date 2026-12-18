@@ -23,6 +23,7 @@ This dynamic plugin adds Pipelines, PipelineRuns, TaskRuns, topology, and logs t
 
 - Before bumping a dependency, check yarn why, yarn.lock, webpack.config.ts, and the matching Console host's federation config. Use build output or shipped-artifact evidence to distinguish host-provided, plugin-bundled/fallback, and build/test or container OS copies.
 - A plugin lockfile change cannot fix a host-only runtime copy. Record the affected artifact, resolved version, evidence, and owner; say unverified when evidence is missing. For plugin fixes, use the branch's lockfile workflow and see .cursor/skills/fix-cves/SKILL.md.
+- When a transitive CVE has no direct or parent upgrade and the fixed version is published only in a newer major, apply a cross-major Yarn resolution. Preserve the existing dependency verification, clean reinstall, build, and test checks. The generated PR must require manual PR-image verification; do not stop solely because the resolution crosses a major version or prescribe package-specific manual steps.
 
 ## UI and validation
 

@@ -17,7 +17,10 @@ import { PipelineVisualizationStepList } from './PipelineVisualizationStepList';
 import { StatusIcon } from './StatusIcon';
 
 import './PipelineVisualizationTask.scss';
-import { getRunStatusColor } from '../utils/pipeline-augment';
+import {
+  getRunStatusColor,
+  getPipelineTaskDisplayName,
+} from '../utils/pipeline-augment';
 import { t } from '../utils/common-utils';
 import {
   ComputedStatus,
@@ -36,6 +39,7 @@ import '../styles/common.scss';
 
 type PipelineVisualizationTask = {
   name?: string;
+  displayName?: string;
   taskSpec?: TektonTaskSpec;
   taskRef?: PipelineTaskRef;
   runAfter?: string[];
@@ -151,7 +155,9 @@ const TaskComponent: FC<TaskProps> = ({
     createStepStatus(step, status),
   );
   const showStatusState: boolean = isPipelineRun && !!status && !!status.reason;
-  const visualName = name || _.get(task, ['metadata', 'name'], '');
+  const taskName = name || _.get(task, ['metadata', 'name'], '');
+  const visualName =
+    getPipelineTaskDisplayName(pipelineTask.displayName) || taskName;
   const nameRef = useRef();
   const pillRef = useRef();
   const path = pipelineRunName
@@ -290,7 +296,7 @@ const TaskComponent: FC<TaskProps> = ({
   );
   return enableLogLink ? (
     <Link to={path}>
-      <g data-test={`task ${visualName}`}>{taskNode}</g>
+      <g data-test={`task ${taskName}`}>{taskNode}</g>
     </Link>
   ) : (
     taskNode

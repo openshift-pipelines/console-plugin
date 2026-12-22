@@ -341,6 +341,17 @@
     }
   },
   {
+    "type": "console.context-provider",
+    "properties": {
+      "provider": {
+        "$codeRef": "resourceSchemaContext.ResourceSchemaProvider"
+      },
+      "useValueHook": {
+        "$codeRef": "resourceSchemaContext.useResourceSchemaContext"
+      }
+    }
+  },
+  {
     "type": "console.page/route",
     "properties": {
       "exact": true,

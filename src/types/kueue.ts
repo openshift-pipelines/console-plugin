@@ -82,10 +82,16 @@ export type ResourceGroup = {
   flavors?: Flavor[];
 };
 
+export type ResourceFlavorKind = K8sResourceCommon & {
+  spec?: {
+    nodeLabels?: { [key: string]: string };
+  };
+};
+
 export type ClusterQueueKind = K8sResourceCommon & {
   spec?: {
     cohortName?: string;
-    queueingStrategy: string;
+    queueingStrategy?: string;
     resourceGroups?: ResourceGroup[];
   };
   status?: {

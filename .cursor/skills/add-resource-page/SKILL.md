@@ -72,3 +72,23 @@ from `src/test-data/`.
 - **Row**: `src/components/pipelines-list/PipelineRow.tsx`
 - **Columns hook**: `src/components/pipelines-list/usePipelinesColumns.ts`
 - **Model**: `src/models.ts` → `PipelineModel`
+
+## Create/Edit Form Pages
+
+This skill covers list and details pages only. For a create/edit form for a
+custom resource, follow "Create/Edit forms for custom resources" in `AGENTS.md`:
+`SyncedResourceEditor` (Formik + Form/YAML toggle), a yup validation schema, a
+single fields component, and `ResourceSchemaProvider` for CRD-driven field
+descriptions and enum values.
+
+Reference implementation: `src/components/clusterqueues/`.
+
+## Create/Edit Form Pages
+
+This skill covers list and details pages only. For a create/edit form for a
+custom resource, follow "Create/Edit forms for custom resources" in `AGENTS.md`:
+`SyncedResourceEditor` (Formik + Form/YAML toggle), a yup validation schema, a
+single fields component, and `ResourceSchemaProvider` for CRD-driven field
+descriptions and enum values.
+
+Reference implementation: `src/components/clusterqueues/`.

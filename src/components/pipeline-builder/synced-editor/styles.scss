@@ -1,22 +1,27 @@
-@import '../../../../../public/style/vars';
-
 .co-synced-editor__editor-toggle {
-  border-bottom: var(--pf-t--global--border--width--sm) solid
+  border-bottom: var(--pf-t--global--border--width--divider--default) solid
     var(--pf-t--global--border--color--default);
-  border-top: var(--pf-t--global--border--width--sm) solid
+  border-top: var(--pf-t--global--border--width--divider--default) solid
     var(--pf-t--global--border--color--default);
-  padding: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--lg);
-  @media (min-width: $pf-t-global-breakpoint-xl) {
-    padding-left: $pf-t-global-spacer-xl;
-    padding-right: $pf-t-global-spacer-xl;
-  }
+  // Inline padding tracks `PageSection` so the toggle lines up with the
+  // page content below it.
+  padding-block: var(--pf-t--global--spacer--sm);
+  padding-inline-start: var(
+    --pf-v6-c-page__main-section--PaddingInlineStart,
+    var(--pf-t--global--spacer--lg)
+  );
+  padding-inline-end: var(
+    --pf-v6-c-page__main-section--PaddingInlineEnd,
+    var(--pf-t--global--spacer--lg)
+  );
 }
 
 .co-synced-editor__editor-toggle-label {
-  font-size: $font-size-base - 1; // match --pf-v6-c-form__label--FontSize that's used for the osc-yaml-editor
+  font-size: var(--pf-t--global--font--size--body--default);
+  font-weight: var(--pf-t--global--font--weight--body--bold);
   margin-bottom: 0;
 }
 
 .co-synced-editor__yaml-warning {
-  margin: $pf-t-global-spacer-xl $pf-t-global-spacer-xl 0;
+  margin: var(--pf-t--global--spacer--xl) var(--pf-t--global--spacer--xl) 0;
 }

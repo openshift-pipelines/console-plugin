@@ -84,17 +84,23 @@ const RadioGroupField: FC<RadioGroupFieldProps> = ({
           </Fragment>
         );
       })}
-      <FormHelperText>
-        <HelperText>
-          {!isValid ? (
-            <HelperTextItem variant="error" icon={<RedExclamationCircleIcon />}>
-              {errorMessage}
-            </HelperTextItem>
-          ) : (
-            <HelperTextItem>{helpText}</HelperTextItem>
-          )}
-        </HelperText>
-      </FormHelperText>
+      {/* Rendering this empty leaves a blank line below the group. */}
+      {(!isValid || helpText) && (
+        <FormHelperText>
+          <HelperText>
+            {!isValid ? (
+              <HelperTextItem
+                variant="error"
+                icon={<RedExclamationCircleIcon />}
+              >
+                {errorMessage}
+              </HelperTextItem>
+            ) : (
+              <HelperTextItem>{helpText}</HelperTextItem>
+            )}
+          </HelperText>
+        </FormHelperText>
+      )}
     </FormGroup>
   );
 };

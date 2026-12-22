@@ -75,9 +75,10 @@ export const PageContents: FC<PageContentsProps> = ({
           },
           clusterQueue: {
             model: ClusterQueueModel,
-            // TODO: Update this path when the ClusterQueue create page is available.
             onSelection: () =>
-              `/k8s/cluster/${getReferenceForModel(ClusterQueueModel)}/~new`,
+              `/k8s/cluster/${getReferenceForModel(
+                ClusterQueueModel,
+              )}/~new/builder`,
           },
         }
       : {}),

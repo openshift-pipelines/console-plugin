@@ -1,0 +1,23 @@
+.pipelines-cluster-queue-fields {
+  &__strategy {
+    .osp-radio-group-field:not(.osp-radio-group-field--inline) {
+      .pf-v6-c-radio {
+        padding-bottom: var(--pf-t--global--spacer--sm);
+      }
+
+      .osp-radio-group-field__children {
+        padding-top: 0;
+      }
+
+      .pf-v6-c-radio__description {
+        --pf-v6-c-radio__description--MarginBlockStart: 0;
+        margin-block-start: 0;
+      }
+    }
+  }
+
+  &__quota-section {
+    --pf-v6-c-form__section--Gap: var(--pf-t--global--spacer--xs);
+    --pf-v6-c-form__section--MarginBlockStart: 0;
+  }
+}

@@ -122,6 +122,12 @@ const findDefinition = (
   return path ? (_.get(swaggerDefinitions, path) as SwaggerDefinition) : null;
 };
 
+/** The schema of a single property, e.g. `spec.queueingStrategy`. */
+export const definitionForProperty = (
+  kindObj: K8sKind,
+  propertyPath: string | string[],
+): SwaggerDefinition => findDefinition(kindObj, _.toPath(propertyPath));
+
 export const getPropertyDescription = (
   kindObj: K8sKind,
   propertyPath: string | string[],

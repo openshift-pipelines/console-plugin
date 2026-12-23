@@ -580,6 +580,22 @@
     "type": "console.page/resource/list",
     "properties": {
       "model": {
+        "group": "kueue.x-k8s.io",
+        "version": "v1beta2",
+        "kind": "LocalQueue"
+      },
+      "component": {
+        "$codeRef": "localQueuesList.LocalQueueListRedirect"
+      }
+    },
+    "flags": {
+      "required": ["PIPELINES_KUEUE_HUB"]
+    }
+  },
+  {
+    "type": "console.page/resource/list",
+    "properties": {
+      "model": {
         "group": "tekton.dev",
         "version": "v1beta1",
         "kind": "Pipeline"

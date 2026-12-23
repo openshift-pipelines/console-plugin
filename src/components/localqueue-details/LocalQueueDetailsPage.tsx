@@ -20,8 +20,9 @@ import { LoadingBox } from '../status/status-box';
 import Status from '../status/Status';
 import { navFactory } from '../utils/horizontal-nav';
 import LocalQueueDetails from './LocalQueueDetails';
-import { getLocalQueueStatus } from './utils';
+import { getLocalQueueStatus } from '../localqueues/utils';
 import { useMultiClusterProxyService } from '../hooks/useMultiClusterProxyService';
+import ResourceYAMLEditorViewOnly from '../yaml-editor/ResourceYAMLEditorViewOnly';
 
 const LocalQueueDetailsPage = () => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
@@ -91,7 +92,10 @@ const LocalQueueDetailsPage = () => {
           name: t('LocalQueue Details'),
         },
       ]}
-      pages={[navFactory.details(LocalQueueDetails)]}
+      pages={[
+        navFactory.details(LocalQueueDetails),
+        navFactory.editYaml(ResourceYAMLEditorViewOnly),
+      ]}
       customActionMenu={customActionMenu}
     />
   );

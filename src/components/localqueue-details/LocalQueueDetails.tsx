@@ -19,7 +19,7 @@ import {
 } from '@openshift-console/dynamic-plugin-sdk';
 import { ClusterQueueModel } from '../../models';
 import { LocalQueueKind } from '../../types';
-import { getLastUpdatedTimestamp } from './utils';
+import { getLastUpdatedTimestamp } from '../localqueues/utils';
 
 type LocalQueueDetailsProps = {
   obj: LocalQueueKind;

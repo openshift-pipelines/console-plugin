@@ -115,6 +115,7 @@ export interface Pipeline {
   'require-git-ssh-secret-known-hosts': boolean;
   'running-in-environment-with-injected-sidecars': boolean;
   'scope-when-expressions-to-task': boolean;
+  'default-timeout-minutes': number;
 }
 
 export interface Pruner {

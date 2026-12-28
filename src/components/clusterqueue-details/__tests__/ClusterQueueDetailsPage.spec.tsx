@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
+import { useActiveNamespace } from '@openshift-console/dynamic-plugin-sdk';
 import { useParams } from 'react-router';
+import { ALL_NAMESPACES_KEY } from '../../../consts';
 import { ClusterQueueKind } from '../../../types';
 import { ErrorPage404 } from '../../common/error';
 import { useMultiClusterProxyService } from '../../hooks/useMultiClusterProxyService';
@@ -12,7 +14,9 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('react-router', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
   useParams: jest.fn(),
 }));
 
@@ -20,6 +24,7 @@ jest.mock('@openshift-console/dynamic-plugin-sdk', () => ({
   ResourceStatus: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>
   ),
+  useActiveNamespace: jest.fn(),
 }));
 
 jest.mock('@openshift-console/dynamic-plugin-sdk-internal', () => ({
@@ -74,6 +79,7 @@ jest.mock('../../details-page/DetailsPage', () => ({
 }));
 
 const useParamsMock = useParams as jest.Mock;
+const useActiveNamespaceMock = useActiveNamespace as jest.Mock;
 const useMultiClusterProxyServiceMock =
   useMultiClusterProxyService as jest.Mock;
 const useGetClusterQueueMock = useGetClusterQueue as jest.Mock;
@@ -88,6 +94,7 @@ describe('ClusterQueueDetailsPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useParamsMock.mockReturnValue({ name: 'shared-cq' });
+    useActiveNamespaceMock.mockReturnValue(['anksinha']);
   });
 
   it('waits for hub detection before rendering or watching the ClusterQueue', () => {
@@ -128,12 +135,31 @@ describe('ClusterQueueDetailsPage', () => {
     expect(screen.getByTestId('details-page')).toBeTruthy();
     expect(screen.getAllByText('shared-cq')).toHaveLength(2);
     expect(screen.getByText('ClusterQueues')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'ClusterQueues' }).getAttribute('href'),
+    ).toBe('/pipelines/ns/anksinha/clusterqueues');
     expect(screen.getByText('ClusterQueue details')).toBeTruthy();
     expect(screen.getByText('Actions')).toBeTruthy();
     expect(screen.getAllByText('Ready')).toHaveLength(2);
     expect(screen.getByTestId('tab-details')).toBeTruthy();
+    expect(screen.getByTestId('tab-workloads')).toBeTruthy();
     expect(screen.getByTestId('tab-yaml')).toBeTruthy();
     expect(useGetClusterQueueMock).toHaveBeenCalledWith('shared-cq', true);
+  });
+
+  it('returns to the all-projects ClusterQueues list when all projects is selected', () => {
+    useActiveNamespaceMock.mockReturnValue([ALL_NAMESPACES_KEY]);
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: true,
+      loaded: true,
+    });
+    useGetClusterQueueMock.mockReturnValue([clusterQueue, true, undefined]);
+
+    render(<ClusterQueueDetailsPage />);
+
+    expect(
+      screen.getByRole('link', { name: 'ClusterQueues' }).getAttribute('href'),
+    ).toBe('/pipelines/all-namespaces/clusterqueues');
   });
 
   it('shows not found when the ClusterQueue cannot be loaded', () => {

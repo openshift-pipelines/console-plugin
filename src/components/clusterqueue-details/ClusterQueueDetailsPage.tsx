@@ -7,11 +7,15 @@ import {
   Flex,
   FlexItem,
 } from '@patternfly/react-core';
-import { ResourceStatus } from '@openshift-console/dynamic-plugin-sdk';
+import {
+  ResourceStatus,
+  useActiveNamespace,
+} from '@openshift-console/dynamic-plugin-sdk';
 import { LazyActionMenu } from '@openshift-console/dynamic-plugin-sdk-internal';
 import { ActionMenuVariant } from '@openshift-console/dynamic-plugin-sdk-internal/lib/api/internal-types';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { ALL_NAMESPACES_KEY } from '../../consts';
 import { ClusterQueueModel } from '../../models';
 import { ErrorPage404 } from '../common/error';
 import { getClusterQueueStatus } from '../clusterqueues/clusterQueueUtils';
@@ -22,12 +26,14 @@ import { getReferenceForModel } from '../pipelines-overview/utils';
 import Status from '../status/Status';
 import { LoadingBox } from '../status/status-box';
 import { navFactory } from '../utils/horizontal-nav';
+import ResourceYAMLEditorViewOnly from '../yaml-editor/ResourceYAMLEditorViewOnly';
 import ClusterQueueDetails from './ClusterQueueDetails';
-import ClusterQueueYAMLTab from './ClusterQueueYAMLTab';
+import ClusterQueueWorkloadsTab from './ClusterQueueWorkloadsTab';
 
 const ClusterQueueDetailsPage: FC = () => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
   const { name } = useParams();
+  const [activeNamespace] = useActiveNamespace();
   const { isHub, loaded: isHubLoaded } = useMultiClusterProxyService({});
   const [clusterQueue, clusterQueueLoaded, clusterQueueLoadError] =
     useGetClusterQueue(name, isHub);
@@ -67,6 +73,11 @@ const ClusterQueueDetailsPage: FC = () => {
   }
   if (clusterQueueLoadError || !clusterQueue) return <ErrorPage404 />;
 
+  const clusterQueuesPath =
+    activeNamespace && activeNamespace !== ALL_NAMESPACES_KEY
+      ? `/pipelines/ns/${activeNamespace}/clusterqueues`
+      : '/pipelines/all-namespaces/clusterqueues';
+
   return (
     <DetailsPage
       obj={clusterQueue}
@@ -78,7 +89,7 @@ const ClusterQueueDetailsPage: FC = () => {
           <Link
             className="pf-v6-c-breadcrumb__link"
             data-test="breadcrumb-link"
-            to="/pipelines/all-namespaces/clusterqueues"
+            to={clusterQueuesPath}
           >
             {t('ClusterQueues')}
           </Link>
@@ -87,7 +98,12 @@ const ClusterQueueDetailsPage: FC = () => {
       ]}
       pages={[
         navFactory.details(ClusterQueueDetails),
-        navFactory.editYaml(ClusterQueueYAMLTab),
+        {
+          href: 'workloads',
+          name: t('Workloads'),
+          component: ClusterQueueWorkloadsTab,
+        },
+        navFactory.editYaml(ResourceYAMLEditorViewOnly),
       ]}
       customActionMenu={customActionMenu}
     />

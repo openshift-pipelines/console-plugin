@@ -182,6 +182,7 @@ export type ResourceModelLink = {
   resourceKind: string;
   name: string;
   qualifier?: string;
+  displayName?: string;
 };
 
 export type ResourceList = {

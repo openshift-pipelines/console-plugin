@@ -47,6 +47,7 @@ export type PipelineResult = {
 
 export type PipelineTask = {
   name: string;
+  displayName?: string;
   params?: PipelineTaskParam[];
   resources?: TektonResourceGroup<PipelineTaskResource>;
   runAfter?: string[];

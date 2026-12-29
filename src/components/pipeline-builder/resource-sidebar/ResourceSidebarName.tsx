@@ -66,7 +66,7 @@ const ResourceSidebarName: FC<ResourceSidebarNameProps> = (props) => {
   };
 
   return (
-    <FormGroup fieldId="task-name" label={t('Display name')} isRequired>
+    <FormGroup fieldId="task-name" label={t('Task name')} isRequired>
       <TextInput
         data-test={`task-name ${interimName}`}
         id="task-name"

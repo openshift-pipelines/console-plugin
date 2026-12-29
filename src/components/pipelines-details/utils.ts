@@ -8,7 +8,10 @@ import {
   TektonParam,
 } from '../../types';
 import { groupVersionFor } from '../utils/k8s-utils';
-import { getSafeTaskResourceKind } from '../utils/pipeline-augment';
+import {
+  getSafeTaskResourceKind,
+  getPipelineTaskDisplayName,
+} from '../utils/pipeline-augment';
 
 type PipelineTaskLinks = {
   pipelineLinks: ResourceModelLink[];
@@ -42,6 +45,10 @@ export const getPipelineTaskLinks = (
     if (!tasks) return [];
     const { version } = groupVersionFor(pipeline.apiVersion);
     return tasks?.map((task) => {
+      const taskLinkText = {
+        qualifier: task.name,
+        displayName: getPipelineTaskDisplayName(task.displayName),
+      };
       if (task.taskRef) {
         if (task.taskRef.resolver === 'cluster') {
           const nameParam = task.taskRef.params?.find(
@@ -53,7 +60,7 @@ export const getPipelineTaskLinks = (
           return {
             resourceKind: getSafeTaskResourceKind(task.taskRef.kind),
             name: nameParam,
-            qualifier: task.name,
+            ...taskLinkText,
             namespace: namespaceParam ?? PIPELINE_NAMESPACE,
             resourceApiVersion: version,
           };
@@ -62,7 +69,7 @@ export const getPipelineTaskLinks = (
           ? {
               resourceKind: getSafeTaskResourceKind(task.taskRef.kind),
               name: task.taskRef.name,
-              qualifier: task.name,
+              ...taskLinkText,
               resourceApiVersion: version,
             }
           : {
@@ -71,7 +78,7 @@ export const getPipelineTaskLinks = (
                 task.taskRef?.kind === 'ApprovalTask'
                   ? t('Approval Task')
                   : t('Custom Task'),
-              qualifier: task.name,
+              ...taskLinkText,
               disableLink: true,
             };
       } else if (task?.pipelineRef) {
@@ -86,7 +93,7 @@ export const getPipelineTaskLinks = (
           return {
             resourceKind: getSafeTaskResourceKind(task.pipelineRef.kind),
             name: nameParam,
-            qualifier: task.name,
+            ...taskLinkText,
             namespace: namespaceParam ?? PIPELINE_NAMESPACE,
             resourceApiVersion: version,
           };
@@ -95,21 +102,21 @@ export const getPipelineTaskLinks = (
         return {
           resourceKind: 'Pipeline',
           name: task.pipelineRef.name,
-          qualifier: task.name,
+          ...taskLinkText,
           resourceApiVersion: version,
         };
       } else if (task?.pipelineSpec) {
         return {
           resourceKind: 'EmbeddedPipeLine', // intentional capitalization for EPL
           name: t('Embedded Pipeline'),
-          qualifier: task.name,
+          ...taskLinkText,
           disableLink: true,
         };
       }
       return {
         resourceKind: 'EmbeddedTask',
         name: t('Embedded task'),
-        qualifier: task.name,
+        ...taskLinkText,
         disableLink: true,
       };
     });

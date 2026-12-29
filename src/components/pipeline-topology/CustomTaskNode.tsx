@@ -189,7 +189,7 @@ const CustomTaskNode: FC<CustomTaskNodeProps> = ({
   const taskComponent: JSX.Element = (
     <CustomTaskComponent
       pipelineRunName={pipelineRun?.metadata?.name}
-      name={task.name || ''}
+      name={element.getLabel() || ''}
       task={task.taskSpec && { data: { spec: task.taskSpec } }}
       namespace={pipeline?.metadata?.namespace}
       disableVisualizationTooltip={disableTooltip}

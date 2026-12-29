@@ -195,7 +195,7 @@ const PipelineTaskNode: FunctionComponent<PipelineTaskNodeProps> = ({
         PipelineRunModel,
         plrName,
         namespace,
-      )}/logs?taskName=${element.getLabel()}`
+      )}/logs?taskName=${data.task.name}`
     : undefined;
 
   const enableLogLink =
@@ -248,7 +248,7 @@ const PipelineTaskNode: FunctionComponent<PipelineTaskNodeProps> = ({
       }
     >
       <g
-        data-test={`task ${element.getLabel()}`}
+        data-test={`task ${data.task.name}`}
         className={classes}
         ref={hoverRef}
       >

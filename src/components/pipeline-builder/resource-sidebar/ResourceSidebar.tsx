@@ -1,6 +1,13 @@
 import type { FC } from 'react';
-import { Alert, Stack, StackItem, Title } from '@patternfly/react-core';
-import { FormikErrors, useField } from 'formik';
+import {
+  Alert,
+  FormGroup,
+  Stack,
+  StackItem,
+  TextInput,
+  Title,
+} from '@patternfly/react-core';
+import { FormikErrors, useField, useFormikContext } from 'formik';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   PipelineKind,
@@ -70,6 +77,8 @@ const ResourceSidebar: FC<ResourceSidebarProps> = (props) => {
   const taskType: TaskType = isFinallyTask ? 'finallyTasks' : 'tasks';
   const formikTaskReference = `formData.${taskType}.${taskIndex}`;
   const [{ value: thisTask }] = useField<PipelineTask>(formikTaskReference);
+  const { setFieldValue } = useFormikContext();
+  const displayNameField = `${formikTaskReference}.displayName`;
 
   const params: TektonParam[] = getTaskParameters(resource as TaskKind) || [];
   const resources: TektonResourceGroup<TektonResource> = isPipeline
@@ -142,6 +151,21 @@ const ResourceSidebar: FC<ResourceSidebarProps> = (props) => {
             onRenameTask({ preChangePipelineTask: thisTask, newName })
           }
         />
+        <FormGroup fieldId="task-display-name" label={t('Display name')}>
+          <TextInput
+            id="task-display-name"
+            name={displayNameField}
+            value={thisTask.displayName ?? ''}
+            placeholder={thisTask.name}
+            onChange={(_event, value) => {
+              setFieldValue(
+                displayNameField,
+                value.trim() ? value : undefined,
+                false,
+              );
+            }}
+          />
+        </FormGroup>
 
         {params.length > 0 && (
           <div>

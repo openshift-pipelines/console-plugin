@@ -311,6 +311,13 @@ export const getTaskName = (task: TaskKind): string => {
   return task?.spec?.displayName || task?.metadata?.name || 'anonymous-task';
 };
 
+export const getPipelineTaskDisplayName = (
+  displayName?: string,
+): string | undefined =>
+  displayName?.trim() && !/\$\(\s*[a-zA-Z]/.test(displayName)
+    ? displayName
+    : undefined;
+
 export const getResourceModelFromTaskKind = (kind: string): K8sKind => {
   if (kind) {
     if (kind == PipelineModel.kind || kind === 'EmbeddedPipeLine') {

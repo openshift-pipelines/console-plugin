@@ -134,6 +134,7 @@ export type PipelineRunParam = {
 };
 
 export type ChildReferences = {
+  displayName?: string;
   apiVersion: string;
   kind: string;
   name: string;

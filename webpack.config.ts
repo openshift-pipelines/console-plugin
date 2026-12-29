@@ -55,6 +55,7 @@ const config: Configuration = {
             loader: 'ts-loader',
             options: {
               configFile: path.resolve(__dirname, 'tsconfig.json'),
+              transpileOnly: process.env.NODE_ENV !== 'production',
             },
           },
         ],

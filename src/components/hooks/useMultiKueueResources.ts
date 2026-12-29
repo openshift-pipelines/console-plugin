@@ -67,7 +67,7 @@ export const useWorkloads = (
   namespace?: string,
   pipelineRun?: PipelineRunKind,
 ): [WorkloadKind[], boolean, unknown] => {
-  const { isHub } = useMultiClusterProxyService({});
+  const { isHub, loaded: isHubLoaded } = useMultiClusterProxyService({});
 
   const watchOptions = useMemo(() => {
     if (!isHub || !namespace) return null;
@@ -100,11 +100,14 @@ export const useWorkloads = (
     return workloadResource;
   }, [isHub, namespace, pipelineRun?.metadata?.uid]);
 
-  return useK8sWatchResource<WorkloadKind[]>(watchOptions);
+  const [workloads, loaded, loadError] =
+    useK8sWatchResource<WorkloadKind[]>(watchOptions);
+
+  return [workloads, loaded && isHubLoaded, loadError];
 };
 
 export const useClusterQueues = (): [ClusterQueueKind[], boolean, unknown] => {
-  const { isHub } = useMultiClusterProxyService({});
+  const { isHub, loaded: isHubLoaded } = useMultiClusterProxyService({});
 
   const watchOptions = useMemo(
     () =>
@@ -121,7 +124,10 @@ export const useClusterQueues = (): [ClusterQueueKind[], boolean, unknown] => {
     [isHub],
   );
 
-  return useK8sWatchResource<ClusterQueueKind[]>(watchOptions);
+  const [clusterQueues, loaded, loadError] =
+    useK8sWatchResource<ClusterQueueKind[]>(watchOptions);
+
+  return [clusterQueues, loaded && isHubLoaded, loadError];
 };
 
 export const useGetClusterQueue = (
@@ -144,7 +150,7 @@ export const useGetLocalQueue = (
   isHub?: boolean,
 ): [LocalQueueKind, boolean, unknown] => {
   return useK8sWatchResource<LocalQueueKind>(
-    name && namespace
+    isHub && name && namespace
       ? {
           groupVersionKind: getGroupVersionKindForModel(LocalQueueModel),
           name,
@@ -157,7 +163,7 @@ export const useGetLocalQueue = (
 export const useLocalQueues = (
   namespace: string,
 ): [LocalQueueKind[], boolean, unknown] => {
-  const { isHub } = useMultiClusterProxyService({});
+  const { isHub, loaded: isHubLoaded } = useMultiClusterProxyService({});
 
   const watchOptions = useMemo(
     () =>
@@ -176,7 +182,10 @@ export const useLocalQueues = (
     [isHub, namespace],
   );
 
-  return useK8sWatchResource<LocalQueueKind[]>(watchOptions);
+  const [localQueues, loaded, loadError] =
+    useK8sWatchResource<LocalQueueKind[]>(watchOptions);
+
+  return [localQueues, loaded && isHubLoaded, loadError];
 };
 
 export const isClusterConnected = (cluster: MultiKueueClusterKind): boolean =>

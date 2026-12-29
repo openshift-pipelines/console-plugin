@@ -24,6 +24,7 @@ import {
   useGetLocalQueue,
   useGetMultiKueueCluster,
   useLocalQueues,
+  useMultiKueueClusters,
   useWorkloads,
 } from '../useMultiKueueResources';
 
@@ -93,6 +94,40 @@ describe('isClusterConnected', () => {
     expect(
       isClusterConnected(undefined as unknown as MultiKueueClusterKind),
     ).toBe(false);
+  });
+});
+
+describe('useMultiKueueClusters', () => {
+  beforeEach(() => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: true,
+      loaded: true,
+    });
+  });
+
+  it('should watch MultiKueueClusters on a hub cluster', () => {
+    const clusters: MultiKueueClusterKind[] = [{ metadata: { name: 'spoke' } }];
+    useK8sWatchResourceMock.mockReturnValue([clusters, true, null]);
+
+    const { result } = testHook(() => useMultiKueueClusters());
+
+    expect(useK8sWatchResourceMock).toHaveBeenCalledWith({
+      isList: true,
+      groupVersionKind: multiKueueClusterGVK,
+    });
+    expect(result.current).toEqual([clusters, true, null]);
+  });
+
+  it('should skip the watch on a non-hub cluster', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: false,
+      loaded: true,
+    });
+    useK8sWatchResourceMock.mockReturnValue([[], true, null]);
+
+    testHook(() => useMultiKueueClusters());
+
+    expect(useK8sWatchResourceMock).toHaveBeenCalledWith(null);
   });
 });
 
@@ -177,9 +212,9 @@ describe('useGetLocalQueue', () => {
     useK8sWatchResourceMock.mockReturnValue([localQueue, true, null]);
   });
 
-  it('should watch the named LocalQueue in its namespace', () => {
+  it('should watch the named LocalQueue in its namespace on a hub cluster', () => {
     const { result } = testHook(() =>
-      useGetLocalQueue('ci-builds-fast', 'cicd-platform'),
+      useGetLocalQueue('ci-builds-fast', 'cicd-platform', true),
     );
 
     expect(getGroupVersionKindForModelMock).toHaveBeenCalledWith(
@@ -194,8 +229,19 @@ describe('useGetLocalQueue', () => {
   });
 
   it('should skip the watch when the name or namespace is missing', () => {
-    testHook(() => useGetLocalQueue(undefined, 'cicd-platform'));
-    testHook(() => useGetLocalQueue('ci-builds-fast', undefined));
+    testHook(() => useGetLocalQueue(undefined, 'cicd-platform', true));
+    testHook(() => useGetLocalQueue('ci-builds-fast', undefined, true));
+
+    expect(useK8sWatchResourceMock).toHaveBeenNthCalledWith(1, null);
+    expect(useK8sWatchResourceMock).toHaveBeenNthCalledWith(2, null);
+    expect(getGroupVersionKindForModelMock).not.toHaveBeenCalled();
+  });
+
+  it('should skip the watch on a non-hub cluster', () => {
+    testHook(() => useGetLocalQueue('ci-builds-fast', 'cicd-platform', false));
+    testHook(() =>
+      useGetLocalQueue('ci-builds-fast', 'cicd-platform', undefined),
+    );
 
     expect(useK8sWatchResourceMock).toHaveBeenNthCalledWith(1, null);
     expect(useK8sWatchResourceMock).toHaveBeenNthCalledWith(2, null);
@@ -205,7 +251,10 @@ describe('useGetLocalQueue', () => {
 
 describe('useClusterQueues', () => {
   beforeEach(() => {
-    useMultiClusterProxyServiceMock.mockReturnValue({ isHub: true });
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: true,
+      loaded: true,
+    });
   });
 
   it('should watch ClusterQueues', () => {
@@ -221,19 +270,56 @@ describe('useClusterQueues', () => {
     expect(result.current).toEqual([clusterQueues, true, null]);
   });
 
-  it('should skip the watch on a non-hub cluster', () => {
-    useMultiClusterProxyServiceMock.mockReturnValue({ isHub: false });
+  it('should stay unloaded until the hub check has resolved', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: true,
+      loaded: false,
+    });
+    useK8sWatchResourceMock.mockReturnValue([[], true, null]);
 
-    testHook(() => useClusterQueues());
+    const { result } = testHook(() => useClusterQueues());
+
+    expect(result.current).toEqual([[], false, null]);
+  });
+
+  it('should report not loaded while the watch is still loading', () => {
+    useK8sWatchResourceMock.mockReturnValue([[], false, null]);
+
+    const { result } = testHook(() => useClusterQueues());
+
+    expect(result.current).toEqual([[], false, null]);
+  });
+
+  it('should pass through the watch load error', () => {
+    const loadError = new Error('forbidden');
+    useK8sWatchResourceMock.mockReturnValue([[], false, loadError]);
+
+    const { result } = testHook(() => useClusterQueues());
+
+    expect(result.current).toEqual([[], false, loadError]);
+  });
+
+  it('should skip the watch on a non-hub cluster', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: false,
+      loaded: true,
+    });
+    useK8sWatchResourceMock.mockReturnValue([[], true, null]);
+
+    const { result } = testHook(() => useClusterQueues());
 
     expect(useK8sWatchResourceMock).toHaveBeenCalledWith(null);
+    expect(result.current).toEqual([[], true, null]);
   });
 });
 
 describe('useLocalQueues', () => {
   beforeEach(() => {
     useK8sWatchResourceMock.mockReturnValue([[], true, null]);
-    useMultiClusterProxyServiceMock.mockReturnValue({ isHub: true });
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: true,
+      loaded: true,
+    });
   });
 
   it('should watch LocalQueues in the requested namespace', () => {
@@ -261,10 +347,48 @@ describe('useLocalQueues', () => {
     });
   });
 
-  it('should skip the watch on a non-hub cluster', () => {
-    useMultiClusterProxyServiceMock.mockReturnValue({ isHub: false });
+  it('should stay unloaded until the hub check has resolved', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: true,
+      loaded: false,
+    });
 
-    testHook(() => useLocalQueues('test-namespace'));
+    const { result } = testHook(() => useLocalQueues('test-namespace'));
+
+    expect(result.current).toEqual([[], false, null]);
+  });
+
+  it('should report not loaded while the watch is still loading', () => {
+    useK8sWatchResourceMock.mockReturnValue([[], false, null]);
+
+    const { result } = testHook(() => useLocalQueues('test-namespace'));
+
+    expect(result.current).toEqual([[], false, null]);
+  });
+
+  it('should pass through the watch load error', () => {
+    const loadError = new Error('forbidden');
+    useK8sWatchResourceMock.mockReturnValue([[], false, loadError]);
+
+    const { result } = testHook(() => useLocalQueues('test-namespace'));
+
+    expect(result.current).toEqual([[], false, loadError]);
+  });
+
+  it('should skip the watch on a non-hub cluster', () => {
+    useMultiClusterProxyServiceMock.mockReturnValue({
+      isHub: false,
+      loaded: true,
+    });
+
+    const { result } = testHook(() => useLocalQueues('test-namespace'));
+
+    expect(useK8sWatchResourceMock).toHaveBeenCalledWith(null);
+    expect(result.current).toEqual([[], true, null]);
+  });
+
+  it('should skip the watch when the namespace is missing', () => {
+    testHook(() => useLocalQueues(undefined as unknown as string));
 
     expect(useK8sWatchResourceMock).toHaveBeenCalledWith(null);
   });

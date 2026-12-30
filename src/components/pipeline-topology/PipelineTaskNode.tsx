@@ -25,6 +25,7 @@ import { getReferenceForModel } from '../pipelines-overview/utils';
 import {
   getGroupVersionKindForModel,
   ResourceIcon,
+  useAccessReview,
   useK8sWatchResource,
 } from '@openshift-console/dynamic-plugin-sdk';
 import {
@@ -103,10 +104,31 @@ const PipelineTaskNode: FunctionComponent<PipelineTaskNodeProps> = ({
 
   const [resource] = useK8sWatchResource<TaskKind | PipelineKind>(resources);
 
+  const kindModel = isPipelineTask ? PipelineModel : TaskModel;
+
+  // The watch above reads the collection, so `list`/`watch` alone can supply
+  // the referenced Task/Pipeline even when its named GET is 403. `resources`
+  // is set only for a named ref; inline specs belong to the parent, so they
+  // are intentionally left ungated.
+  const [canGetReferencedResource] = useAccessReview(
+    resources
+      ? {
+          group: kindModel.apiGroup,
+          resource: kindModel.plural,
+          namespace: resources.namespace,
+          name: resources.name,
+          verb: 'get',
+        }
+      : {},
+    undefined,
+    true,
+  );
+  const referencedResource = canGetReferencedResource ? resource : undefined;
+
   const computedTask = isPipelineTask
     ? data.task
-    : resource && Object.keys(resource).length
-    ? (resource as TaskKind)
+    : referencedResource && Object.keys(referencedResource).length
+    ? (referencedResource as TaskKind)
     : data.task;
   const stepList =
     computedTask?.status?.steps ||
@@ -114,11 +136,12 @@ const PipelineTaskNode: FunctionComponent<PipelineTaskNodeProps> = ({
     computedTask?.taskSpec?.steps ||
     [];
 
-  const childPipelineTasks = isPipelineTask
-    ? data.task?.pipelineRef
-      ? (resource as PipelineKind)?.spec?.tasks
-      : data.task?.pipelineSpec?.tasks
-    : undefined;
+  let childPipelineTasks: PipelineTask[] | undefined;
+  if (isPipelineTask) {
+    childPipelineTasks = data.task?.pipelineRef
+      ? (referencedResource as PipelineKind)?.spec?.tasks
+      : data.task?.pipelineSpec?.tasks;
+  }
 
   const pipelineRunStatus =
     data.pipelineRun && pipelineRunFilterReducer(data.pipelineRun);
@@ -172,7 +195,6 @@ const PipelineTaskNode: FunctionComponent<PipelineTaskNodeProps> = ({
     return newData;
   }, [data]);
 
-  const kindModel = isPipelineTask ? PipelineModel : TaskModel;
   const hasTaskIcon = !!(data.taskIconClass || data.taskIcon);
   const tooltipContent = getTooltipContent(data.task?.status?.reason, t);
   const whenDecorator = data.whenStatus ? (

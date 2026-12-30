@@ -9,6 +9,7 @@ import {
 import { Link, useParams } from 'react-router';
 import {
   getGroupVersionKindForModel,
+  useAccessReview,
   useK8sWatchResource,
 } from '@openshift-console/dynamic-plugin-sdk';
 import { LazyActionMenu } from '@openshift-console/dynamic-plugin-sdk-internal';
@@ -20,7 +21,7 @@ import { TaskModel } from '../../models';
 import { TaskKind } from '../../types';
 import { getReferenceForModel } from '../pipelines-overview/utils';
 import { getTaskName } from '../utils/pipeline-augment';
-import { ErrorPage404 } from '../common/error';
+import { AccessDenied, ErrorPage404 } from '../common/error';
 import { LoadingBox } from '../status/status-box';
 import ResourceYAMLEditorTab from '../yaml-editor/ResourceYAMLEditorTab';
 
@@ -39,6 +40,19 @@ const TaskDetailsPage: FC<TaskDetailsPageProps> = () => {
     name,
   });
 
+  // The watch above reads the collection, so `list`/`watch` alone can supply
+  // the Task even when its named GET is 403. Authorize on `get` by name.
+  const [canGetTask, canGetTaskLoading] = useAccessReview({
+    group: TaskModel.apiGroup,
+    resource: TaskModel.plural,
+    namespace,
+    name,
+    verb: 'get',
+  });
+
+  const isForbidden =
+    loadError?.code === 403 || loadError?.response?.status === 403;
+
   const resourceTitleFunc = useMemo(() => {
     return <div className="task-details-page">{getTaskName(task)} </div>;
   }, [task]);
@@ -55,6 +69,12 @@ const TaskDetailsPage: FC<TaskDetailsPageProps> = () => {
     );
   }, []);
 
+  if (canGetTaskLoading) {
+    return <LoadingBox />;
+  }
+  if (!canGetTask || isForbidden) {
+    return <AccessDenied />;
+  }
   if (!loaded) {
     return loadError ? <ErrorPage404 /> : <LoadingBox />;
   }

@@ -12,9 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
 import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useDateRangeFilter } from '../hooks/useDateRangeFilter';
+import { isChildPipelineRun } from '../utils/pipeline-utils';
 
 import './PipelineRunsList.scss';
-import { isChildPipelineRun } from '../utils/pipeline-utils';
+import '../styles/common.scss';
 
 type PipelineRunsListProps = {
   namespace?: string;
@@ -90,35 +91,37 @@ const PipelineRunsList: FC<PipelineRunsListProps> = ({
 
   return (
     <ListPageBody>
-      {!hideTextFilter && (
-        <DataViewFilterToolbar
-          resourceType="PipelineRun"
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
-          checkboxFilters={updatedCheckboxFilters}
-          clusterFilter={{
-            selected: selectedCluster,
-            onSelect: onSelectCluster,
+      <div className="pipelines-console-plugin-list-view">
+        {!hideTextFilter && (
+          <DataViewFilterToolbar
+            resourceType="PipelineRun"
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+            checkboxFilters={updatedCheckboxFilters}
+            clusterFilter={{
+              selected: selectedCluster,
+              onSelect: onSelectCluster,
+            }}
+          />
+        )}
+        <ConsoleDataView<PipelineRunKind>
+          label={t('PipelineRuns')}
+          columns={columns}
+          data={filteredData}
+          loaded={loaded}
+          loadError={pipelineRunsLoadError}
+          getDataViewRows={getPipelineRunsListDataViewRows}
+          customRowData={{
+            repositoryPLRs,
+            currentUser,
+            workloads,
           }}
+          hideColumnManagement
+          hideNameLabelFilters
         />
-      )}
-      <ConsoleDataView<PipelineRunKind>
-        label={t('PipelineRuns')}
-        columns={columns}
-        data={filteredData}
-        loaded={loaded}
-        loadError={pipelineRunsLoadError}
-        getDataViewRows={getPipelineRunsListDataViewRows}
-        customRowData={{
-          repositoryPLRs,
-          currentUser,
-          workloads,
-        }}
-        hideColumnManagement
-        hideNameLabelFilters
-      />
-      <div ref={loadMoreRef}></div>
+        <div ref={loadMoreRef}></div>
+      </div>
     </ListPageBody>
   );
 };

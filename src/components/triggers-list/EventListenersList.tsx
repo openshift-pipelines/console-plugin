@@ -14,6 +14,8 @@ import { useDataViewFilter } from '../hooks/useDataViewFilter';
 import { getDefaultListPageDataViewRows } from '../list-pages/DefaultListPageRow';
 import { EventListenerKind } from '../../types';
 
+import '../styles/common.scss';
+
 type EventListenersListProps = {
   namespace?: string;
   hideNameLabelFilters?: boolean;
@@ -39,24 +41,26 @@ const EventListenersList: FC<EventListenersListProps> = ({
     });
   return (
     <ListPageBody>
-      {!hideNameLabelFilters && (
-        <DataViewFilterToolbar
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
+      <div className="pipelines-console-plugin-list-view">
+        {!hideNameLabelFilters && (
+          <DataViewFilterToolbar
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+          />
+        )}
+        <ConsoleDataView<EventListenerKind>
+          label={t('EventListeners')}
+          columns={columns}
+          data={filteredData}
+          loaded={eventListenersLoaded}
+          loadError={eventListenersLoadError}
+          getDataViewRows={getDefaultListPageDataViewRows}
+          hideColumnManagement
+          hideNameLabelFilters
+          showNamespaceOverride
         />
-      )}
-      <ConsoleDataView<EventListenerKind>
-        label={t('EventListeners')}
-        columns={columns}
-        data={filteredData}
-        loaded={eventListenersLoaded}
-        loadError={eventListenersLoadError}
-        getDataViewRows={getDefaultListPageDataViewRows}
-        hideColumnManagement
-        hideNameLabelFilters
-        showNamespaceOverride
-      />
+      </div>
     </ListPageBody>
   );
 };

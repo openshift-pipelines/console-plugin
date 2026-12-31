@@ -14,6 +14,8 @@ import { getDefaultListPageDataViewRows } from '../list-pages/DefaultListPageRow
 import { TriggerBindingKind } from 'src/types/triggers';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
 
+import '../styles/common.scss';
+
 type TriggerBindingsListProps = {
   namespace?: string;
   hideNameLabelFilters?: boolean;
@@ -40,24 +42,26 @@ const TriggerBindingsList: FC<TriggerBindingsListProps> = ({
     });
   return (
     <ListPageBody>
-      {!hideNameLabelFilters && (
-        <DataViewFilterToolbar
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
+      <div className="pipelines-console-plugin-list-view">
+        {!hideNameLabelFilters && (
+          <DataViewFilterToolbar
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+          />
+        )}
+        <ConsoleDataView<TriggerBindingKind>
+          label={t('TriggerBinding')}
+          columns={columns}
+          data={filteredData}
+          loaded={triggerBindingsLoaded}
+          loadError={triggerBindingsLoadError}
+          getDataViewRows={getDefaultListPageDataViewRows}
+          hideColumnManagement
+          hideNameLabelFilters
+          showNamespaceOverride
         />
-      )}
-      <ConsoleDataView<TriggerBindingKind>
-        label={t('TriggerBinding')}
-        columns={columns}
-        data={filteredData}
-        loaded={triggerBindingsLoaded}
-        loadError={triggerBindingsLoadError}
-        getDataViewRows={getDefaultListPageDataViewRows}
-        hideColumnManagement
-        hideNameLabelFilters
-        showNamespaceOverride
-      />
+      </div>
     </ListPageBody>
   );
 };

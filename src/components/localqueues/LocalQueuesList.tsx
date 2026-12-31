@@ -10,6 +10,8 @@ import { useLocalQueues } from '../hooks/useMultiKueueResources';
 import { getLocalQueueDataViewRows } from './LocalQueueRow';
 import useLocalQueuesColumns from './useLocalQueuesColumns';
 
+import '../styles/common.scss';
+
 const LocalQueuesList: FC = () => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
   const { ns } = useParams();
@@ -26,22 +28,24 @@ const LocalQueuesList: FC = () => {
 
   return (
     <ListPageBody>
-      <DataViewFilterToolbar
-        filterValues={filterValues}
-        onFilterChange={onFilterChange}
-        onClearAll={onClearAll}
-        hideLabelFilter
-      />
-      <ConsoleDataView<LocalQueueKind>
-        label={t('LocalQueues')}
-        columns={columns}
-        data={filteredData}
-        loaded={loaded}
-        loadError={loadError}
-        getDataViewRows={getLocalQueueDataViewRows}
-        hideColumnManagement
-        hideNameLabelFilters
-      />
+      <div className="pipelines-console-plugin-list-view">
+        <DataViewFilterToolbar
+          filterValues={filterValues}
+          onFilterChange={onFilterChange}
+          onClearAll={onClearAll}
+          hideLabelFilter
+        />
+        <ConsoleDataView<LocalQueueKind>
+          label={t('LocalQueues')}
+          columns={columns}
+          data={filteredData}
+          loaded={loaded}
+          loadError={loadError}
+          getDataViewRows={getLocalQueueDataViewRows}
+          hideColumnManagement
+          hideNameLabelFilters
+        />
+      </div>
     </ListPageBody>
   );
 };

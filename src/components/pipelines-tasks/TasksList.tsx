@@ -24,6 +24,8 @@ import { TaskKind } from '../../types';
 import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
 
+import '../styles/common.scss';
+
 const taskModelRef = getReferenceForModel(TaskModel);
 
 const getTaskDataViewRows = (
@@ -126,39 +128,41 @@ const TasksList: FC<TaskListProps> = ({
 
   return (
     <ListPageBody>
-      {!showTitle && (
-        <ListPageCreateLink
-          createAccessReview={{
-            groupVersionKind: getGroupVersionKindForModel(TaskModel),
-            namespace,
-          }}
-          to={
-            !namespace
-              ? `/k8s/cluster/${taskModelRef}/~new`
-              : `/k8s/ns/${namespace}/${taskModelRef}/~new`
-          }
-        >
-          {t('Create {{resourceKind}}', { resourceKind: TaskModel.kind })}
-        </ListPageCreateLink>
-      )}
-      {!hideNameLabelFilters && (
-        <DataViewFilterToolbar
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
+      <div className="pipelines-console-plugin-list-view">
+        {!showTitle && (
+          <ListPageCreateLink
+            createAccessReview={{
+              groupVersionKind: getGroupVersionKindForModel(TaskModel),
+              namespace,
+            }}
+            to={
+              !namespace
+                ? `/k8s/cluster/${taskModelRef}/~new`
+                : `/k8s/ns/${namespace}/${taskModelRef}/~new`
+            }
+          >
+            {t('Create {{resourceKind}}', { resourceKind: TaskModel.kind })}
+          </ListPageCreateLink>
+        )}
+        {!hideNameLabelFilters && (
+          <DataViewFilterToolbar
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+          />
+        )}
+        <ConsoleDataView
+          label={t('Tasks')}
+          data={filteredData}
+          loaded={loaded}
+          loadError={loadError}
+          columns={columns as any}
+          getDataViewRows={getTaskDataViewRows as any}
+          showNamespaceOverride
+          hideColumnManagement
+          hideNameLabelFilters
         />
-      )}
-      <ConsoleDataView
-        label={t('Tasks')}
-        data={filteredData}
-        loaded={loaded}
-        loadError={loadError}
-        columns={columns as any}
-        getDataViewRows={getTaskDataViewRows as any}
-        showNamespaceOverride
-        hideColumnManagement
-        hideNameLabelFilters
-      />
+      </div>
     </ListPageBody>
   );
 };

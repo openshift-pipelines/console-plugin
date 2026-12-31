@@ -17,6 +17,8 @@ import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useTaskRuns } from '../hooks/useTaskRuns';
 import { FLAG_PIPELINE_TEKTON_RESULT_INSTALLED } from '../../consts';
 
+import '../styles/common.scss';
+
 type RepositoriesListProps = {
   namespace?: string;
   hideTextFilter?: boolean;
@@ -55,30 +57,32 @@ const RepositoriesList: FC<RepositoriesListProps> = ({
 
   return (
     <ListPageBody>
-      {!hideTextFilter && (
-        <DataViewFilterToolbar
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
+      <div className="pipelines-console-plugin-list-view">
+        {!hideTextFilter && (
+          <DataViewFilterToolbar
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+          />
+        )}
+        <ConsoleDataView<RepositoryKind>
+          label={t('Repositories')}
+          columns={columns}
+          data={filteredData}
+          loaded={repositoriesLoaded && pipelineRunsLoaded}
+          loadError={repositoriesLoadError}
+          getDataViewRows={getRepositoriesListDataViewRows}
+          hideColumnManagement
+          hideNameLabelFilters
+          customRowData={{
+            taskRuns,
+            pipelineRuns,
+            taskRunsLoaded: isTektonResultEnabled
+              ? k8sLoaded && resultsLoaded
+              : k8sLoaded,
+          }}
         />
-      )}
-      <ConsoleDataView<RepositoryKind>
-        label={t('Repositories')}
-        columns={columns}
-        data={filteredData}
-        loaded={repositoriesLoaded && pipelineRunsLoaded}
-        loadError={repositoriesLoadError}
-        getDataViewRows={getRepositoriesListDataViewRows}
-        hideColumnManagement
-        hideNameLabelFilters
-        customRowData={{
-          taskRuns,
-          pipelineRuns,
-          taskRunsLoaded: isTektonResultEnabled
-            ? k8sLoaded && resultsLoaded
-            : k8sLoaded,
-        }}
-      />
+      </div>
     </ListPageBody>
   );
 };

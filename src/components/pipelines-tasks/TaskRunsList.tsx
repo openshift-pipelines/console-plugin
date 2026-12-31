@@ -51,8 +51,10 @@ import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
 import { ComputedStatus, PipelineRunKind } from '../../types';
 import { pipelineRunFilterReducer } from '../utils/pipeline-filter-reducer';
-import './TasksNavigationPage.scss';
 import { useDateRangeFilter } from '../hooks/useDateRangeFilter';
+
+import './TasksNavigationPage.scss';
+import '../styles/common.scss';
 
 const taskRunModelRef = getReferenceForModel(TaskRunModel);
 
@@ -376,42 +378,44 @@ const TaskRunsList: FC<TaskRunsListPageProps> = ({
 
   return (
     <ListPageBody>
-      {!showTitle && (
-        <ListPageCreateLink
-          createAccessReview={{
-            groupVersionKind: getGroupVersionKindForModel(TaskRunModel),
-            namespace,
-          }}
-          to={
-            !namespace
-              ? `/k8s/cluster/${taskRunModelRef}/~new`
-              : `/k8s/ns/${namespace}/${taskRunModelRef}/~new`
-          }
-        >
-          {t('Create {{resourceKind}}', { resourceKind: TaskRunModel.kind })}
-        </ListPageCreateLink>
-      )}
-      {!hideNameLabelFilters && (
-        <DataViewFilterToolbar
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
-          checkboxFilters={updatedCheckboxFilters}
+      <div className="pipelines-console-plugin-list-view">
+        {!showTitle && (
+          <ListPageCreateLink
+            createAccessReview={{
+              groupVersionKind: getGroupVersionKindForModel(TaskRunModel),
+              namespace,
+            }}
+            to={
+              !namespace
+                ? `/k8s/cluster/${taskRunModelRef}/~new`
+                : `/k8s/ns/${namespace}/${taskRunModelRef}/~new`
+            }
+          >
+            {t('Create {{resourceKind}}', { resourceKind: TaskRunModel.kind })}
+          </ListPageCreateLink>
+        )}
+        {!hideNameLabelFilters && (
+          <DataViewFilterToolbar
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+            checkboxFilters={updatedCheckboxFilters}
+          />
+        )}
+        <ConsoleDataView
+          label={t('TaskRuns')}
+          data={filteredData}
+          loaded={loaded}
+          loadError={loadError}
+          columns={activeColumns}
+          columnLayout={columnLayout}
+          columnManagementID={columnManagementID}
+          getDataViewRows={getTaskRunDataViewRows(showPipelineColumn)}
+          hideColumnManagement={hideColumnManagement}
+          hideNameLabelFilters
         />
-      )}
-      <ConsoleDataView
-        label={t('TaskRuns')}
-        data={filteredData}
-        loaded={loaded}
-        loadError={loadError}
-        columns={activeColumns}
-        columnLayout={columnLayout}
-        columnManagementID={columnManagementID}
-        getDataViewRows={getTaskRunDataViewRows(showPipelineColumn)}
-        hideColumnManagement={hideColumnManagement}
-        hideNameLabelFilters
-      />
-      <div ref={loadMoreRef} />
+        <div ref={loadMoreRef} />
+      </div>
     </ListPageBody>
   );
 };

@@ -36,3 +36,26 @@
 .pipelines-console-plugin__background-transparent {
   background-color: transparent;
 }
+
+// Fill the list pane so ConsoleDataView's bottom pagination stays at the
+// bottom of the page when the table has only a few rows.
+.pf-v6-c-page__main-section:has(> .pipelines-console-plugin-list-view) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.pipelines-console-plugin-list-view {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+
+  .loading-box {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .pf-v6-l-stack__item:has(> .pf-v6-c-pagination.pf-m-bottom) {
+    margin-top: auto;
+  }
+}

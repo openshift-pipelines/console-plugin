@@ -13,6 +13,8 @@ import { useDataViewFilter } from '../hooks/useDataViewFilter';
 import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { ConsoleDataView } from '@openshift-console/dynamic-plugin-sdk-internal';
 
+import '../styles/common.scss';
+
 type ClusterTriggerBindingsListProps = {
   hideNameLabelFilters?: boolean;
 };
@@ -38,24 +40,26 @@ const ClusterTriggerBindingsList: FC<ClusterTriggerBindingsListProps> = ({
     });
   return (
     <ListPageBody>
-      {!hideNameLabelFilters && (
-        <DataViewFilterToolbar
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
+      <div className="pipelines-console-plugin-list-view">
+        {!hideNameLabelFilters && (
+          <DataViewFilterToolbar
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+          />
+        )}
+        <ConsoleDataView<ClusterTriggerBindingKind>
+          label={t('TriggerBinding')}
+          columns={columns}
+          data={filteredData}
+          loaded={clusterTriggerBindingsLoaded}
+          loadError={clusterTriggerBindingsLoadError}
+          getDataViewRows={getDefaultListPageDataViewRows}
+          hideColumnManagement
+          hideNameLabelFilters
+          showNamespaceOverride
         />
-      )}
-      <ConsoleDataView<ClusterTriggerBindingKind>
-        label={t('TriggerBinding')}
-        columns={columns}
-        data={filteredData}
-        loaded={clusterTriggerBindingsLoaded}
-        loadError={clusterTriggerBindingsLoadError}
-        getDataViewRows={getDefaultListPageDataViewRows}
-        hideColumnManagement
-        hideNameLabelFilters
-        showNamespaceOverride
-      />
+      </div>
     </ListPageBody>
   );
 };

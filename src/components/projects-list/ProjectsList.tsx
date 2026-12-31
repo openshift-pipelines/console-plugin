@@ -12,6 +12,8 @@ import { getProjectsDataViewRows } from './ProjectsRow';
 import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
 
+import '../styles/common.scss';
+
 const ProjectsList = () => {
   const { t } = useTranslation('plugin__pipelines-console-plugin');
   const [projects, projectsLoaded, projectsLoadError] = useK8sWatchResource<
@@ -27,21 +29,23 @@ const ProjectsList = () => {
 
   return (
     <ListPageBody>
-      <DataViewFilterToolbar
-        filterValues={filterValues}
-        onFilterChange={onFilterChange}
-        onClearAll={onClearAll}
-      />
-      <ConsoleDataView<K8sResourceKind>
-        label={t('Projects')}
-        columns={columns}
-        data={filteredData}
-        loaded={projectsLoaded}
-        loadError={projectsLoadError}
-        getDataViewRows={getProjectsDataViewRows}
-        hideColumnManagement
-        hideNameLabelFilters
-      />
+      <div className="pipelines-console-plugin-list-view">
+        <DataViewFilterToolbar
+          filterValues={filterValues}
+          onFilterChange={onFilterChange}
+          onClearAll={onClearAll}
+        />
+        <ConsoleDataView<K8sResourceKind>
+          label={t('Projects')}
+          columns={columns}
+          data={filteredData}
+          loaded={projectsLoaded}
+          loadError={projectsLoadError}
+          getDataViewRows={getProjectsDataViewRows}
+          hideColumnManagement
+          hideNameLabelFilters
+        />
+      </div>
     </ListPageBody>
   );
 };

@@ -16,6 +16,8 @@ import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
 import { useTranslation } from 'react-i18next';
 
+import '../styles/common.scss';
+
 type ApprovalTasksListProps = {
   namespace: string;
   hideTextFilter?: boolean;
@@ -80,27 +82,29 @@ const ApprovalTasksList: FC<ApprovalTasksListProps> = ({
   return (
     <>
       <ListPageBody>
-        {!hideTextFilter && (
-          <DataViewFilterToolbar
-            filterValues={filterValues}
-            onFilterChange={onFilterChange}
-            onClearAll={onClearAll}
-            checkboxFilters={updatedCheckboxFilters}
+        <div className="pipelines-console-plugin-list-view">
+          {!hideTextFilter && (
+            <DataViewFilterToolbar
+              filterValues={filterValues}
+              onFilterChange={onFilterChange}
+              onClearAll={onClearAll}
+              checkboxFilters={updatedCheckboxFilters}
+            />
+          )}
+          <ConsoleDataView<ApprovalTaskKind>
+            label={t('ApprovalTasks')}
+            columns={columns}
+            data={filteredData}
+            loaded={approvalTasksLoaded && pipelineRunsLoaded}
+            loadError={approvalTasksLoadError || pipelineRunsLoadError}
+            getDataViewRows={getApprovalListPageDataViewRows}
+            customRowData={{
+              pipelineRuns: pipelineRunsLoaded ? pipelineRuns : [],
+            }}
+            hideColumnManagement
+            hideNameLabelFilters
           />
-        )}
-        <ConsoleDataView<ApprovalTaskKind>
-          label={t('ApprovalTasks')}
-          columns={columns}
-          data={filteredData}
-          loaded={approvalTasksLoaded && pipelineRunsLoaded}
-          loadError={approvalTasksLoadError || pipelineRunsLoadError}
-          getDataViewRows={getApprovalListPageDataViewRows}
-          customRowData={{
-            pipelineRuns: pipelineRunsLoaded ? pipelineRuns : [],
-          }}
-          hideColumnManagement
-          hideNameLabelFilters
-        />
+        </div>
       </ListPageBody>
     </>
   );

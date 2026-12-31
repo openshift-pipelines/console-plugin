@@ -14,6 +14,8 @@ import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
 import { getDefaultListPageDataViewRows } from '../list-pages/DefaultListPageRow';
 
+import '../styles/common.scss';
+
 type TriggerTemplatesListProps = {
   namespace?: string;
   hideNameLabelFilters?: boolean;
@@ -39,24 +41,26 @@ const TriggerTemplatesList: FC<TriggerTemplatesListProps> = ({
     });
   return (
     <ListPageBody>
-      {!hideNameLabelFilters && (
-        <DataViewFilterToolbar
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
+      <div className="pipelines-console-plugin-list-view">
+        {!hideNameLabelFilters && (
+          <DataViewFilterToolbar
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+          />
+        )}
+        <ConsoleDataView<TriggerTemplateKind>
+          label={t('TriggerTemplate')}
+          columns={columns}
+          data={filteredData}
+          loaded={triggerTemplatesLoaded}
+          loadError={triggerTemplatesLoadError}
+          getDataViewRows={getDefaultListPageDataViewRows}
+          hideColumnManagement
+          hideNameLabelFilters
+          showNamespaceOverride
         />
-      )}
-      <ConsoleDataView<TriggerTemplateKind>
-        label={t('TriggerTemplate')}
-        columns={columns}
-        data={filteredData}
-        loaded={triggerTemplatesLoaded}
-        loadError={triggerTemplatesLoadError}
-        getDataViewRows={getDefaultListPageDataViewRows}
-        hideColumnManagement
-        hideNameLabelFilters
-        showNamespaceOverride
-      />
+      </div>
     </ListPageBody>
   );
 };

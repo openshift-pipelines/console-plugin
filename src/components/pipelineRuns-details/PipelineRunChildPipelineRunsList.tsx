@@ -14,10 +14,11 @@ import {
   useChildPipelineRunReferences,
   useChildPipelineRuns,
 } from '../hooks/useChildPipelineRuns';
-
-import '../multi-tab-list/MultiTabListPage.scss';
 import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
+
+import '../multi-tab-list/MultiTabListPage.scss';
+import '../styles/common.scss';
 
 type PipelineRunChildPipelineRunsListProps = {
   ns?: string;
@@ -69,27 +70,29 @@ const PipelineRunChildPipelineRunsList: FC<
 
   return (
     <ListPageBody>
-      <DataViewFilterToolbar
-        resourceType="PipelineRun"
-        filterValues={filterValues}
-        onFilterChange={onFilterChange}
-        onClearAll={onClearAll}
-        checkboxFilters={updatedCheckboxFilters}
-        clusterFilter={{
-          selected: selectedCluster,
-          onSelect: onSelectCluster,
-        }}
-      />
-      <ConsoleDataView<PipelineRunKind>
-        label={t('PipelineRuns')}
-        columns={columns}
-        data={filteredData}
-        loaded={allLoaded}
-        getDataViewRows={getPipelineRunsListDataViewRows}
-        customRowData={{ currentUser, workloads }}
-        hideColumnManagement
-        hideNameLabelFilters
-      />
+      <div className="pipelines-console-plugin-list-view">
+        <DataViewFilterToolbar
+          resourceType="PipelineRun"
+          filterValues={filterValues}
+          onFilterChange={onFilterChange}
+          onClearAll={onClearAll}
+          checkboxFilters={updatedCheckboxFilters}
+          clusterFilter={{
+            selected: selectedCluster,
+            onSelect: onSelectCluster,
+          }}
+        />
+        <ConsoleDataView<PipelineRunKind>
+          label={t('PipelineRuns')}
+          columns={columns}
+          data={filteredData}
+          loaded={allLoaded}
+          getDataViewRows={getPipelineRunsListDataViewRows}
+          customRowData={{ currentUser, workloads }}
+          hideColumnManagement
+          hideNameLabelFilters
+        />
+      </div>
     </ListPageBody>
   );
 };

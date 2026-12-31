@@ -17,6 +17,8 @@ import { useEffect } from 'react';
 import { DataViewFilterToolbar } from '../common/DataViewFilterToolbar';
 import { useDataViewFilter } from '../hooks/useDataViewFilter';
 
+import '../styles/common.scss';
+
 type PipelineListProps = {
   namespace?: string;
   hideTextFilter?: boolean;
@@ -68,27 +70,29 @@ const PipelinesList: FC<PipelineListProps> = ({
 
   return (
     <ListPageBody>
-      {!hideTextFilter && (
-        <DataViewFilterToolbar
-          filterValues={filterValues}
-          onFilterChange={onFilterChange}
-          onClearAll={onClearAll}
-          checkboxFilters={updatedCheckboxFilters}
+      <div className="pipelines-console-plugin-list-view">
+        {!hideTextFilter && (
+          <DataViewFilterToolbar
+            filterValues={filterValues}
+            onFilterChange={onFilterChange}
+            onClearAll={onClearAll}
+            checkboxFilters={updatedCheckboxFilters}
+          />
+        )}
+        <ConsoleDataView<PropPipelineData>
+          label={t('Pipelines')}
+          columns={columns}
+          data={filteredData}
+          loaded={pipelinesLoaded && k8sPLRLoaded && trPLRLoaded}
+          loadError={pipelinesLoadError || pipelineRunsLoadError}
+          getDataViewRows={getPipelineListDataViewRows}
+          hideColumnManagement
+          hideNameLabelFilters
+          customRowData={{
+            currentUser,
+          }}
         />
-      )}
-      <ConsoleDataView<PropPipelineData>
-        label={t('Pipelines')}
-        columns={columns}
-        data={filteredData}
-        loaded={pipelinesLoaded && k8sPLRLoaded && trPLRLoaded}
-        loadError={pipelinesLoadError || pipelineRunsLoadError}
-        getDataViewRows={getPipelineListDataViewRows}
-        hideColumnManagement
-        hideNameLabelFilters
-        customRowData={{
-          currentUser,
-        }}
-      />
+      </div>
     </ListPageBody>
   );
 };
